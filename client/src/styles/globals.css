@@ -17,6 +17,7 @@ html {
   text-rendering: optimizeLegibility;
   max-width: 100%;
   overflow-x: hidden;
+  background-color: var(--color-background, #FAF5E8);
 }
 
 body {
@@ -25,7 +26,7 @@ body {
   font-size: var(--text-body);
   line-height: 1.6;
   color: #111111;
-  background-color: #ffffff;
+  background-color: var(--color-background, #FAF5E8);
   max-width: 100%;
   overflow-x: hidden;
   overflow-x: clip;
@@ -33,6 +34,14 @@ body {
   min-height: 100dvh;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y pinch-zoom;
+}
+
+.page,
+.page__content {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background-color: var(--color-background, #FAF5E8);
 }
 
 img {
@@ -75,8 +84,8 @@ h1, h2, h3, h4, h5, h6 {
   gap: 16px;
   width: 100%;
   box-sizing: border-box;
-  background: #ffffff;
-  border: 1.5px solid #e5e7eb;
+  background: #FDFBF6;
+  border: 1.5px solid var(--color-border, #E5DEC9);
   border-radius: 12px;
   padding: 16px 28px;
   margin: 0 0 2rem 0;
@@ -150,21 +159,21 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ─── Theme Color Tokens ─────────────────────────────────────── */
 :root {
-  --color-background: #FFFFFF;
+  --color-background: #FAF5E8;
   --color-text: #111111;
   --color-primary: #000000;
   --color-secondary: #4A4A4A;
   --color-accent: #000000;
   --color-button: #000000;
   --color-button-text: #FFFFFF;
-  --color-border: #E5E5E5;
+  --color-border: #E5DEC9;
   --color-success: #111111;
   --color-warning: #111111;
   --color-danger: #C1121F;
 
   /* Surfaces */
-  --color-surface: #F8F8F8;
-  --color-surface-hover: #EEEEEE;
+  --color-surface: #F3ECE0;
+  --color-surface-hover: #EBE2D2;
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-backdrop: rgba(0, 0, 0, 0.4);
 
@@ -294,8 +303,8 @@ h1, h2, h3, h4, h5, h6 {
   padding: 0 14px;
   font-size: 14px;
   color: #111111;
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
+  background: #FDFBF6;
+  border: 1.5px solid var(--color-border, #E5DEC9);
   border-radius: 8px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   outline: none;

@@ -31,7 +31,7 @@ export default function Cart() {
       </div>
 
       {items.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '64px 20px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+        <div style={{ textAlign: 'center', padding: '64px 20px', background: 'var(--color-surface, #F3ECE0)', borderRadius: '14px', border: '1px solid var(--color-border, #E5DEC9)' }}>
           <h2 style={{ marginBottom: '8px' }}>Your shopping cart is empty</h2>
           <p style={{ color: '#64748b', marginBottom: '20px' }}>Looks like you haven&apos;t added anything to your cart yet.</p>
           <Link to="/shop" className="btn btn--primary">
@@ -41,7 +41,7 @@ export default function Cart() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '28px', alignItems: 'start' }} className="cart-page-grid">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ padding: '14px 18px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+            <div style={{ padding: '14px 18px', background: 'var(--color-surface, #F3ECE0)', borderRadius: '10px', border: '1px solid var(--color-border, #E5DEC9)' }}>
               <p style={{ fontSize: '13.5px', marginBottom: '8px', fontWeight: 500 }}>
                 {remaining === 0
                   ? '🎉 Congratulations! You unlocked FREE Express Shipping.'
@@ -59,8 +59,8 @@ export default function Cart() {
                   display: 'flex',
                   gap: '16px',
                   padding: '16px',
-                  background: '#fff',
-                  border: '1px solid #e2e8f0',
+                  background: '#FDFBF6',
+                  border: '1px solid var(--color-border, #E5DEC9)',
                   borderRadius: '12px',
                   alignItems: 'center',
                 }}
@@ -69,7 +69,7 @@ export default function Cart() {
                   <img
                     src={getImageUrl(item.image)}
                     alt={item.title}
-                    style={{ width: '84px', height: '108px', objectFit: 'cover', borderRadius: '8px', background: '#f8fafc' }}
+                    style={{ width: '84px', height: '108px', objectFit: 'cover', borderRadius: '8px', background: 'var(--color-surface, #F3ECE0)' }}
                   />
                 </Link>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -119,7 +119,7 @@ export default function Cart() {
             ))}
           </div>
 
-          <div style={{ padding: '24px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+          <div style={{ padding: '24px', background: 'var(--color-surface, #F3ECE0)', borderRadius: '14px', border: '1px solid var(--color-border, #E5DEC9)' }}>
             <h2 style={{ fontSize: '18px', marginBottom: '16px' }}>Order Summary</h2>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '14px' }}>
               <span>Subtotal</span>

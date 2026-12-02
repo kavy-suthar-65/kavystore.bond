@@ -8,7 +8,7 @@ import { useReveal } from '../../hooks/useHooks';
 import './ProductCard.css';
 
 /**
- * Shopify Dawn Inspired Product Card Component
+ * Product Card Component
  */
 export default function ProductCard({ product, index = 0 }) {
   const { addItem } = useCart();
@@ -22,14 +22,7 @@ export default function ProductCard({ product, index = 0 }) {
   const wishlisted = isWishlisted(product?.slug);
   const isOutOfStock = product?.stock <= 0;
   const discountPercent = calcDiscount(product?.price, product?.compare_at_price);
-  const isBestseller = Boolean(
-    product?.is_bestseller ||
-    product?.is_featured ||
-    (product?.tags && (
-      product.tags.toLowerCase().includes('bestseller') ||
-      product.tags.toLowerCase().includes('best-seller')
-    ))
-  );
+  const subtitleText = product?.brand_name || product?.brand || product?.category_name || 'KavyStore';
 
   const handleQuickAdd = async (e) => {
     e.preventDefault();
@@ -60,7 +53,7 @@ export default function ProductCard({ product, index = 0 }) {
   };
 
   return (
-    <div
+    <article
       ref={ref}
       className={`dawn-product-card product-card ${isRevealed ? 'revealed' : ''}`}
       style={{ animationDelay: `${(index % 8) * 60}ms` }}
@@ -71,7 +64,7 @@ export default function ProductCard({ product, index = 0 }) {
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link to={`/product/${product.slug}`} className="dawn-product-card__link">
-        {/* Image wrap with 3:4 aspect ratio */}
+        {/* Inner Rounded Light Image Frame */}
         <div className="dawn-product-card__image-wrap">
           <div className="dawn-product-card__image-container">
             <img
@@ -95,7 +88,17 @@ export default function ProductCard({ product, index = 0 }) {
             )}
           </div>
 
-          {/* Wishlist Heart Button (top-left) */}
+          {/* Badges: Sale & Out of Stock (top-left) */}
+          {(discountPercent > 0 || isOutOfStock) && (
+            <div className="dawn-product-card__badges">
+              {discountPercent > 0 && (
+                <span className="dawn-badge dawn-badge--sale">{discountPercent}% OFF</span>
+              )}
+              {isOutOfStock && <span className="dawn-badge dawn-badge--out">SOLD OUT</span>}
+            </div>
+          )}
+
+          {/* Wishlist Heart Button (top-right dark circle) */}
           <button
             type="button"
             className={`dawn-wishlist-btn ${wishlisted ? 'is-active' : ''}`}
@@ -109,101 +112,86 @@ export default function ProductCard({ product, index = 0 }) {
             aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
             title={wishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill={wishlisted ? '#e11d48' : 'none'} stroke={wishlisted ? '#e11d48' : '#111827'} strokeWidth="2">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill={wishlisted ? '#ff3b5c' : 'none'}
+              stroke={wishlisted ? '#ff3b5c' : '#ffffff'}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </button>
+        </div>
 
-          {/* Badges: Bestseller, Sale & Out of Stock */}
-          <div className="dawn-product-card__badges">
-            {isBestseller && (
-              <span className="dawn-badge dawn-badge--bestseller">★ Bestseller</span>
-            )}
-            {discountPercent > 0 && (
-              <span className="dawn-badge dawn-badge--sale">-{discountPercent}%</span>
-            )}
-            {isOutOfStock && <span className="dawn-badge dawn-badge--out">Sold Out</span>}
+        {/* Product Info & Action Footer */}
+        <div className="dawn-product-card__info">
+          <div className="dawn-product-card__meta">
+            <h3 className="dawn-product-card__title" title={product.title}>
+              {product.title}
+            </h3>
+            <span className="dawn-product-card__category" title={subtitleText}>
+              {subtitleText}
+            </span>
           </div>
 
-          {/* Hover Add to Cart Bar (bottom slide-up) */}
-          {!isOutOfStock && (
+          <div className="dawn-product-card__footer">
+            <div className="dawn-product-card__price-row">
+              <span className="dawn-price__current">{formatPrice(product.price)}</span>
+              {product.compare_at_price && product.compare_at_price > product.price && (
+                <span className="dawn-price__compare">{formatPrice(product.compare_at_price)}</span>
+              )}
+            </div>
+
             <button
               type="button"
-              className={`dawn-product-card__add-bar ${isHovered ? 'dawn-product-card__add-bar--visible' : ''}`}
+              className={`dawn-product-card__bag-btn ${isAdding ? 'is-adding' : ''}`}
               onClick={handleQuickAdd}
-              aria-label={`Add ${product.title} to cart`}
-              disabled={isAdding}
+              aria-label={isOutOfStock ? `${product.title} is out of stock` : `Add ${product.title} to cart`}
+              title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+              disabled={isOutOfStock || isAdding}
             >
               {isAdding ? (
                 <svg
                   className="dawn-spin"
-                  width="18"
-                  height="18"
+                  width="20"
+                  height="20"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.5"
+                  strokeWidth="2.3"
+                  aria-hidden="true"
                 >
                   <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
                 </svg>
               ) : (
                 <svg
-                  width="18"
-                  height="18"
+                  width="21"
+                  height="21"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.95"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
+                  {/* Shopping bag body + top handle */}
+                  <path d="M8 7V6a4 4 0 0 1 8 0v1" />
+                  <path d="M13 19H7.2a2.2 2.2 0 0 1-2.18-1.92L4.2 10.3A2 2 0 0 1 6.18 8h11.64a2 2 0 0 1 1.98 2.3l-.3 2.5" />
+                  {/* Upward arrow on bottom-right */}
+                  <path d="M18 20v-5.5" />
+                  <path d="M15.75 16.75L18 14.5l2.25 2.25" />
                 </svg>
               )}
-              <span>{isAdding ? 'Adding...' : 'Add to Cart'}</span>
             </button>
-          )}
-        </div>
-
-        {/* Product Details info */}
-        <div className="dawn-product-card__info">
-          {product.category_name && (
-            <span className="dawn-product-card__category">{product.category_name}</span>
-          )}
-          <h3 className="dawn-product-card__title">{product.title}</h3>
-
-          <div className="dawn-product-card__price-row">
-            <span className="dawn-price__current">{formatPrice(product.price)}</span>
-            {product.compare_at_price && product.compare_at_price > product.price && (
-              <span className="dawn-price__compare">{formatPrice(product.compare_at_price)}</span>
-            )}
           </div>
-
-          {/* Rating */}
-          {product.avg_rating > 0 && (
-            <div className="dawn-product-card__rating">
-              <div className="dawn-stars">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <svg
-                    key={star}
-                    viewBox="0 0 24 24"
-                    fill={star <= Math.round(product.avg_rating) ? 'currentColor' : 'none'}
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
-                ))}
-              </div>
-              {product.review_count !== undefined && (
-                <span className="dawn-product-card__review-count">({product.review_count})</span>
-              )}
-            </div>
-          )}
         </div>
       </Link>
-    </div>
+    </article>
   );
 }

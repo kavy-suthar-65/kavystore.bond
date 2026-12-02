@@ -7,8 +7,13 @@ import ProductCard from '../../components/ProductCard/ProductCard';
 import Skeleton from '../../components/Skeleton/Skeleton';
 import CategoryShowcase from '../../components/CategoryShowcase/CategoryShowcase';
 import heroVideo from '../../Assets/AU26 video desktop.mp4';
-import bannerMenswear from '../../Assets/banner-menswear.jpg';
-import bannerWomenswear from '../../Assets/banner-womenswear.jpg';
+import banner1 from '../../Assets/banners/banner-1.avif';
+import banner2 from '../../Assets/banners/banner-2.avif';
+import banner3 from '../../Assets/banners/banner-3.avif';
+import banner4 from '../../Assets/banners/banner-4.avif';
+import banner5 from '../../Assets/banners/banner-5.avif';
+import banner6 from '../../Assets/banners/banner-6.avif';
+import banner7 from '../../Assets/banners/banner-7.avif';
 import './Home.css';
 
 const ReviewCarousel = lazy(() => import('../../components/ReviewCarousel/ReviewCarousel'));
@@ -42,8 +47,13 @@ function ScrollSection({ children, className = '', ...props }) {
 }
 
 const SALE_BANNERS = [
-  { src: bannerMenswear, alt: 'Black Friday Sale - Shop Menswear - Min 30% Off', href: '/shop?category=men' },
-  { src: bannerWomenswear, alt: 'Black Friday Sale - Shop Womenswear - Min 30% Off', href: '/shop?category=women' },
+  { src: banner1, alt: 'The Land of Warriors Collection', href: '/shop?category=outerwear' },
+  { src: banner2, alt: 'The Fantastic Four Jacket - Member Early Access', href: '/shop?category=outerwear' },
+  { src: banner3, alt: 'The Solar Activated Doom Tee - Now Live', href: '/shop?category=t-shirts' },
+  { src: banner4, alt: 'Introducing Daily Essentials - Explore Now', href: '/shop' },
+  { src: banner5, alt: 'Heat Blast Is Officially Here', href: '/shop?category=outerwear' },
+  { src: banner6, alt: 'Back On Popular Demand', href: '/shop?category=men' },
+  { src: banner7, alt: 'Designer Denims - Shop Now', href: '/shop?category=jeans' },
 ];
 
 function SaleBannerSlider() {
@@ -51,6 +61,7 @@ function SaleBannerSlider() {
   const timerRef = useRef(null);
 
   const startTimer = () => {
+    clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
       setCurrent(prev => (prev + 1) % SALE_BANNERS.length);
     }, 5000);
@@ -62,8 +73,17 @@ function SaleBannerSlider() {
   }, []);
 
   const goTo = (idx) => {
-    clearInterval(timerRef.current);
     setCurrent(idx);
+    startTimer();
+  };
+
+  const prevSlide = () => {
+    setCurrent(prev => (prev - 1 + SALE_BANNERS.length) % SALE_BANNERS.length);
+    startTimer();
+  };
+
+  const nextSlide = () => {
+    setCurrent(prev => (prev + 1) % SALE_BANNERS.length);
     startTimer();
   };
 
@@ -78,13 +98,43 @@ function SaleBannerSlider() {
             tabIndex={idx === current ? 0 : -1}
             aria-hidden={idx !== current}
           >
-            <img src={banner.src} alt={banner.alt} className="sale-slide__img" />
+            <img
+              src={banner.src}
+              alt={banner.alt}
+              className="sale-slide__img"
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+            />
           </Link>
         ))}
       </div>
+
+      <button
+        type="button"
+        className="sale-slider-arrow sale-slider-arrow--prev"
+        onClick={prevSlide}
+        aria-label="Previous banner"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        className="sale-slider-arrow sale-slider-arrow--next"
+        onClick={nextSlide}
+        aria-label="Next banner"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+
       <div className="sale-slider-dots">
         {SALE_BANNERS.map((_, idx) => (
           <button
+            type="button"
             key={idx}
             className={`sale-dot ${idx === current ? 'sale-dot--active' : ''}`}
             onClick={() => goTo(idx)}

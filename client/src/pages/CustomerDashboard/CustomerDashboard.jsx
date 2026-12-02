@@ -524,7 +524,7 @@ export default function CustomerDashboard() {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginBottom: '24px' }}>
                   {addresses.map((addr) => (
-                    <div key={addr.id} style={{ padding: '14px', border: addr.is_default ? '2px solid #000' : '1px solid #e2e8f0', borderRadius: '10px', background: '#fff' }}>
+                    <div key={addr.id} style={{ padding: '14px', border: addr.is_default ? '2px solid #000' : '1px solid var(--color-border, #E5DEC9)', borderRadius: '10px', background: '#FDFBF6' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                         <strong>{addr.first_name} {addr.last_name}</strong>
                         {addr.is_default && <span style={{ fontSize: '11px', background: '#000', color: '#fff', padding: '2px 8px', borderRadius: '999px' }}>Default</span>}

@@ -6,9 +6,12 @@ export default function Skeleton({ variant = 'rect', width, height, count = 1, c
       <div className="skeleton-card">
         <div className="skeleton skeleton--image" />
         <div className="skeleton-card__body">
-          <div className="skeleton skeleton--text" style={{ width: '60%' }} />
-          <div className="skeleton skeleton--text" style={{ width: '80%' }} />
-          <div className="skeleton skeleton--text" style={{ width: '40%' }} />
+          <div className="skeleton skeleton--text" style={{ width: '78%' }} />
+          <div className="skeleton skeleton--text" style={{ width: '42%', height: '11px' }} />
+          <div className="skeleton-card__footer">
+            <div className="skeleton skeleton--text" style={{ width: '36%', height: '20px' }} />
+            <div className="skeleton skeleton--bag" />
+          </div>
         </div>
       </div>
     );

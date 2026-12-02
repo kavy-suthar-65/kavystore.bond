@@ -454,8 +454,8 @@ export default function Checkout() {
                       textAlign: 'left',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      border: selectedAddressId === String(addr.id) ? '2px solid #000' : '1px solid #cbd5e1',
-                      background: selectedAddressId === String(addr.id) ? '#f8fafc' : '#fff',
+                      border: selectedAddressId === String(addr.id) ? '2px solid #000' : '1px solid var(--color-border, #E5DEC9)',
+                      background: selectedAddressId === String(addr.id) ? 'var(--color-surface, #F3ECE0)' : '#FDFBF6',
                       fontSize: '12.5px',
                       cursor: 'pointer',
                     }}

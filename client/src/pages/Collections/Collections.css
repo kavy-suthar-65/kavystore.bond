@@ -22,8 +22,8 @@
 .collections-tab {
   padding: 0.55rem 1.25rem;
   border-radius: 9999px;
-  border: 1.5px solid #e2e8f0;
-  background: #ffffff;
+  border: 1.5px solid var(--color-border, #E5DEC9);
+  background: #FDFBF6;
   color: #334155;
   font-size: 0.85rem;
   font-weight: 600;

@@ -102,7 +102,7 @@ export default function OrderConfirmation() {
         </p>
 
         {/* Shipping & Payment Info */}
-        <div style={{ textAlign: 'left', background: '#f8fafc', padding: '14px 16px', borderRadius: '10px', border: '1px solid #e2e8f0', marginTop: '18px', fontSize: '13.5px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+        <div style={{ textAlign: 'left', background: 'var(--color-surface, #F3ECE0)', padding: '14px 16px', borderRadius: '10px', border: '1px solid var(--color-border, #E5DEC9)', marginTop: '18px', fontSize: '13.5px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           <div>
             <strong style={{ display: 'block', marginBottom: '4px' }}>Delivering To</strong>
             <span>{order.shipping_name}</span><br />

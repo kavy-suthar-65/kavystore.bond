@@ -5,7 +5,8 @@ import { api } from '../../utils/api';
 import './AdminTheme.css';
 
 const PRESETS = {
-  'black-white': { color_primary: '#000000', color_secondary: '#4A4A4A', color_accent: '#000000', color_button: '#000000', color_text: '#111111', color_background: '#FFFFFF', color_border: '#E5E5E5', color_surface: '#F8F8F8', color_surface_hover: '#EEEEEE' },
+  'black-white': { color_primary: '#000000', color_secondary: '#4A4A4A', color_accent: '#000000', color_button: '#000000', color_text: '#111111', color_background: '#FAF5E8', color_border: '#E5DEC9', color_surface: '#F3ECE0', color_surface_hover: '#EBE2D2' },
+  cream: { color_primary: '#000000', color_secondary: '#4A4A4A', color_accent: '#000000', color_button: '#000000', color_text: '#111111', color_background: '#FAF5E8', color_border: '#E5DEC9', color_surface: '#F3ECE0', color_surface_hover: '#EBE2D2' },
   red: { color_primary: '#991B1B', color_secondary: '#7F1D1D', color_accent: '#B91C1C', color_button: '#991B1B', color_text: '#111111', color_background: '#FEF2F2', color_border: '#FECACA', color_surface: '#FEE2E2', color_surface_hover: '#FECACA' },
   green: { color_primary: '#065F46', color_secondary: '#047857', color_accent: '#059669', color_button: '#065F46', color_text: '#111111', color_background: '#F0FDF4', color_border: '#BBF7D0', color_surface: '#DCFCE7', color_surface_hover: '#BBF7D0' },
   yellow: { color_primary: '#92400E', color_secondary: '#B45309', color_accent: '#D97706', color_button: '#92400E', color_text: '#111111', color_background: '#FFFBEB', color_border: '#FDE68A', color_surface: '#FEF3C7', color_surface_hover: '#FDE68A' },
@@ -21,10 +22,10 @@ export default function AdminTheme() {
     color_accent: getSetting('theme', 'color_accent', '#000000'),
     color_button: getSetting('theme', 'color_button', '#000000'),
     color_text: getSetting('theme', 'color_text', '#111111'),
-    color_background: getSetting('theme', 'color_background', '#FFFFFF'),
-    color_border: getSetting('theme', 'color_border', '#E5E5E5'),
-    color_surface: getSetting('theme', 'color_surface', '#F8F8F8'),
-    color_surface_hover: getSetting('theme', 'color_surface_hover', '#EEEEEE'),
+    color_background: getSetting('theme', 'color_background', '#FAF5E8'),
+    color_border: getSetting('theme', 'color_border', '#E5DEC9'),
+    color_surface: getSetting('theme', 'color_surface', '#F3ECE0'),
+    color_surface_hover: getSetting('theme', 'color_surface_hover', '#EBE2D2'),
   });
   const [saving, setSaving] = useState(false);
 

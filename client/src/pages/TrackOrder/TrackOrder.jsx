@@ -47,8 +47,8 @@ export default function TrackOrder() {
       <form
         onSubmit={handleTrack}
         style={{
-          background: '#fff',
-          border: '1px solid #e2e8f0',
+          background: '#FDFBF6',
+          border: '1px solid var(--color-border, #E5DEC9)',
           borderRadius: '14px',
           padding: '24px',
           boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
@@ -96,7 +96,7 @@ export default function TrackOrder() {
       )}
 
       {order && (
-        <div style={{ marginTop: '28px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '24px' }}>
+        <div style={{ marginTop: '28px', background: '#FDFBF6', border: '1px solid var(--color-border, #E5DEC9)', borderRadius: '14px', padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
             <div>
               <h2 style={{ margin: 0 }}>Order #{order.order_number}</h2>

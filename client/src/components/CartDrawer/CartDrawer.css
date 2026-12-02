@@ -61,7 +61,7 @@
 
 .cart-shipping-bar {
   padding: 12px var(--space-xl);
-  background: #f8fafc;
+  background: var(--color-surface, #F3ECE0);
   border-bottom: 1px solid var(--color-border);
 }
 

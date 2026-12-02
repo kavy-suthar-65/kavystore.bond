@@ -5,7 +5,7 @@
 .site-header-block {
   width: 100%;
   position: relative;
-  background: #ffffff;
+  background: var(--color-background, #FAF5E8);
   font-family: 'Plus Jakarta Sans', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #111827;
 }
@@ -45,18 +45,18 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  background: #ffffff;
+  background: var(--color-background, #FAF5E8);
   padding: 10px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-border, #E5DEC9);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .navbar-main-sticky--scrolled {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(250, 245, 232, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  border-bottom-color: #d1d5db;
+  border-bottom-color: var(--color-border, #E5DEC9);
   padding: 8px 0;
 }
 
@@ -412,7 +412,7 @@
 
 /* Payment & Trust Pill Bar */
 .navbar-features-bar {
-  background: #ffffff;
+  background: var(--color-background, #FAF5E8);
   padding: 10px 0 6px 0;
 }
 
@@ -426,7 +426,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #ffffff;
+  background: #FDFBF6;
   border: 1.5px solid #000000;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   border-radius: 28px;
@@ -529,7 +529,7 @@
 
 /* Express Delivery Pill Bar */
 .navbar-delivery-bar {
-  background: #ffffff;
+  background: var(--color-background, #FAF5E8);
   padding: 4px 0 12px 0;
 }
 
@@ -543,7 +543,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #ffffff;
+  background: #FDFBF6;
   border: 1.5px solid #000000;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   border-radius: 28px;
@@ -792,7 +792,7 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .navbar-container {
     padding: 0 10px;
     gap: 6px;
@@ -803,7 +803,7 @@
   }
   .navbar-logo-img {
     height: 28px;
-    max-width: 128px;
+    max-width: 120px;
   }
   .navbar-actions {
     gap: 2px;

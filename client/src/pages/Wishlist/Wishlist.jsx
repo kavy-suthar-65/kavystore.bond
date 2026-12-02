@@ -54,7 +54,7 @@ export default function Wishlist() {
       {loading ? (
         <Skeleton variant="product-grid" count={4} />
       ) : products.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '64px 20px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+        <div style={{ textAlign: 'center', padding: '64px 20px', background: 'var(--color-surface, #F3ECE0)', borderRadius: '14px', border: '1px solid var(--color-border, #E5DEC9)' }}>
           <div style={{ fontSize: '42px', marginBottom: '12px' }}>🤍</div>
           <h2 style={{ marginBottom: '8px' }}>Your wishlist is empty</h2>
           <p style={{ color: '#64748b', marginBottom: '20px' }}>

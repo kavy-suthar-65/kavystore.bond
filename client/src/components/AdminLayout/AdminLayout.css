@@ -12,19 +12,19 @@
   --sp-nav-text: rgba(255,255,255,0.65);
   --sp-nav-active-text: #ffffff;
   --sp-topbar-h: 56px;
-  --sp-topbar-bg: #ffffff;
-  --sp-topbar-border: #e1e3e5;
-  --sp-content-bg: #f6f6f7;
+  --sp-topbar-bg: #FDFBF6;
+  --sp-topbar-border: #E5DEC9;
+  --sp-content-bg: #FAF5E8;
   --sp-green: #008060;
   --sp-green-hover: #006e52;
   --sp-green-light: #e3f1ee;
   --sp-red: #d82c0d;
   --sp-text: #202223;
   --sp-text-secondary: #6d7175;
-  --sp-border: #e1e3e5;
+  --sp-border: #E5DEC9;
   --sp-radius: 8px;
   --sp-radius-sm: 4px;
-  --sp-card-bg: #ffffff;
+  --sp-card-bg: #FDFBF6;
   --sp-shadow: 0 1px 3px rgba(63,63,68,0.05), 0 0 0 1px rgba(63,63,68,0.08);
   --sp-shadow-md: 0 4px 16px rgba(0,0,0,0.12);
 }

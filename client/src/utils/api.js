@@ -1,5 +1,5 @@
 // ─── API Client for Express Backend ─────────────────────────────
-const DEFAULT_PROD_API_URL = 'https://bykavyin-production.up.railway.app';
+const DEFAULT_PROD_API_URL = 'https://kavystorebackend.vercel.app';
 const RAW_API_BASE = import.meta.env.VITE_API_URL !== undefined
   ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')
   : (import.meta.env.PROD ? DEFAULT_PROD_API_URL : '');

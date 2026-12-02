@@ -13,13 +13,20 @@
 
 .skeleton--image {
   width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--radius-md);
+  aspect-ratio: 1 / 1.04;
+  border-radius: 18px;
 }
 
 .skeleton--text {
   height: 14px;
   border-radius: var(--radius-sm);
+}
+
+.skeleton--bag {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  flex-shrink: 0;
 }
 
 .skeleton--circle {
@@ -37,13 +44,64 @@
 .skeleton-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 26px;
+  padding: 12px 12px 15px;
+}
+
+.skeleton-card .skeleton {
+  background: linear-gradient(
+    90deg,
+    #ececec 25%,
+    #f5f5f5 50%,
+    #ececec 75%
+  );
+  background-size: 200% 100%;
+}
+
+.skeleton-card .skeleton--image {
+  background: linear-gradient(
+    90deg,
+    #e5e5e5 25%,
+    #f2f2f2 50%,
+    #e5e5e5 75%
+  );
+  background-size: 200% 100%;
 }
 
 .skeleton-card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+
+.skeleton-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .skeleton-card {
+    border-radius: 18px;
+    padding: 8px 8px 11px;
+    gap: 10px;
+  }
+
+  .skeleton--image {
+    border-radius: 13px;
+  }
+
+  .skeleton--bag {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
 }
 
 /* Skeleton Page */
