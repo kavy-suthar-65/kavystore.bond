@@ -47,18 +47,82 @@ function ScrollSection({ children, className = '', ...props }) {
 }
 
 const SALE_BANNERS = [
-  { src: banner1, alt: 'The Land of Warriors Collection', href: '/shop?category=outerwear' },
-  { src: banner2, alt: 'The Fantastic Four Jacket - Member Early Access', href: '/shop?category=outerwear' },
-  { src: banner3, alt: 'The Solar Activated Doom Tee - Now Live', href: '/shop?category=t-shirts' },
-  { src: banner4, alt: 'Introducing Daily Essentials - Explore Now', href: '/shop' },
-  { src: banner5, alt: 'Heat Blast Is Officially Here', href: '/shop?category=outerwear' },
-  { src: banner6, alt: 'Back On Popular Demand', href: '/shop?category=men' },
-  { src: banner7, alt: 'Designer Denims - Shop Now', href: '/shop?category=jeans' },
+  {
+    src: banner1,
+    alt: 'The Land of Warriors Collection',
+    href: '/shop?category=outerwear',
+    tag: 'LIMITED EDITION',
+    title: 'The Land of Warriors',
+    subtitle: 'Signature woven hoodies & statement outerwear',
+    cta: 'Shop Collection',
+    mobilePosition: '2% center',
+  },
+  {
+    src: banner2,
+    alt: 'The Fantastic Four Jacket - Member Early Access',
+    href: '/shop?category=outerwear',
+    tag: 'PHASE 2 · DROP 6',
+    title: 'The Fantastic Four Jacket',
+    subtitle: 'Member early access — now live',
+    cta: 'Explore Drop',
+    mobilePosition: '50% center',
+  },
+  {
+    src: banner3,
+    alt: 'The Solar Activated Doom Tee - Now Live',
+    href: '/shop?category=t-shirts',
+    tag: 'PHASE 2 · DROP 5',
+    title: 'Solar Activated Doom Tee',
+    subtitle: 'Graphic collector edition — now live',
+    cta: 'Shop T-Shirts',
+    mobilePosition: '18% center',
+  },
+  {
+    src: banner4,
+    alt: 'Introducing Daily Essentials - Explore Now',
+    href: '/shop',
+    tag: 'INTRODUCING',
+    title: 'Daily Essentials',
+    subtitle: 'Everyday grooming & care staples',
+    cta: 'Explore Now',
+    mobilePosition: '78% center',
+  },
+  {
+    src: banner5,
+    alt: 'Heat Blast Is Officially Here',
+    href: '/shop?category=outerwear',
+    tag: 'EXCLUSIVE DROP',
+    title: 'Heat Blast Is Here',
+    subtitle: 'Bold statement knits & streetwear',
+    cta: 'Shop Now',
+    mobilePosition: '30% center',
+  },
+  {
+    src: banner6,
+    alt: 'Back On Popular Demand',
+    href: '/shop?category=men',
+    tag: 'RESTOCKED',
+    title: 'Back On Popular Demand',
+    subtitle: 'Fan-favorite cable-knit sweaters are back',
+    cta: 'Shop Men',
+    mobilePosition: '74% center',
+  },
+  {
+    src: banner7,
+    alt: 'Designer Denims - Shop Now',
+    href: '/shop?category=jeans',
+    tag: 'CORE FIT',
+    title: 'Designer Denims',
+    subtitle: 'Artisan washes & relaxed everyday silhouettes',
+    cta: 'Shop Denims',
+    mobilePosition: '74% center',
+  },
 ];
 
 function SaleBannerSlider() {
   const [current, setCurrent] = useState(0);
   const timerRef = useRef(null);
+  const touchStartX = useRef(null);
 
   const startTimer = () => {
     clearInterval(timerRef.current);
@@ -87,8 +151,32 @@ function SaleBannerSlider() {
     startTimer();
   };
 
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const diff = touchStartX.current - endX;
+    touchStartX.current = null;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) nextSlide();
+      else prevSlide();
+    }
+  };
+
   return (
-    <section className="sale-slider-section">
+    <section
+      className="sale-slider-section"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      aria-label="Featured promotions"
+    >
+      <div className="sale-slider-counter" aria-hidden="true">
+        {current + 1} / {SALE_BANNERS.length}
+      </div>
+
       <div className="sale-slider-track">
         {SALE_BANNERS.map((banner, idx) => (
           <Link
@@ -102,34 +190,49 @@ function SaleBannerSlider() {
               src={banner.src}
               alt={banner.alt}
               className="sale-slide__img"
+              style={{ '--mobile-pos': banner.mobilePosition }}
               loading={idx === 0 ? 'eager' : 'lazy'}
               decoding="async"
             />
+            <div className="sale-slide__mobile-scrim" aria-hidden="true" />
+            <div className="sale-slide__mobile-content">
+              <span className="sale-slide__mobile-tag">{banner.tag}</span>
+              <h3 className="sale-slide__mobile-title">{banner.title}</h3>
+              <p className="sale-slide__mobile-subtitle">{banner.subtitle}</p>
+              <span className="sale-slide__mobile-cta">
+                {banner.cta}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
+            </div>
           </Link>
         ))}
       </div>
 
-      <button
-        type="button"
-        className="sale-slider-arrow sale-slider-arrow--prev"
-        onClick={prevSlide}
-        aria-label="Previous banner"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
-      </button>
+      <div className="sale-slider-arrows-wrap">
+        <button
+          type="button"
+          className="sale-slider-arrow sale-slider-arrow--prev"
+          onClick={prevSlide}
+          aria-label="Previous banner"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
 
-      <button
-        type="button"
-        className="sale-slider-arrow sale-slider-arrow--next"
-        onClick={nextSlide}
-        aria-label="Next banner"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </button>
+        <button
+          type="button"
+          className="sale-slider-arrow sale-slider-arrow--next"
+          onClick={nextSlide}
+          aria-label="Next banner"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
 
       <div className="sale-slider-dots">
         {SALE_BANNERS.map((_, idx) => (
@@ -336,25 +439,16 @@ export default function Home() {
       </ScrollSection>
 
       {/* 5. Customer Reviews */}
-      {reviews.length > 0 && (
-        <ScrollSection className="section section--reviews">
-          <div className="container">
-            <div className="section__header section__header--gaming-badge">
-              <div className="gaming-title-badge">
-                <span className="badge-slash">/</span>
-                <h2 className="badge-text">CUSTOMER REVIEWS</h2>
-                <div className="badge-trail-line" />
-              </div>
-              <p className="section__subtitle">
-                Read genuine experiences and honest feedback from our valued customers who love the quality and comfort of our products.
-              </p>
-            </div>
-            <Suspense fallback={<Skeleton variant="product-grid" count={3} />}>
-              <ReviewCarousel reviews={reviews} />
-            </Suspense>
-          </div>
-        </ScrollSection>
-      )}
+      <ScrollSection className="section section--reviews">
+        <div className="container">
+          <Suspense fallback={<Skeleton variant="product-grid" count={3} />}>
+            <ReviewCarousel
+              reviews={reviews}
+              products={[...featuredProducts, ...newArrivals, ...bestSellers]}
+            />
+          </Suspense>
+        </div>
+      </ScrollSection>
 
       {/* 6. Feature and Customer Showcase */}
       <ScrollSection>
