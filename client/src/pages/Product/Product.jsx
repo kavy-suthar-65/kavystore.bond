@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api, formatPrice, formatDate, calcDiscount, getImageUrl } from '../../utils/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useToast } from '../../components/Toast/Toast';
 import { usePageMeta } from '../../utils/seo';
@@ -118,6 +119,8 @@ export default function Product() {
   const navigate = useNavigate();
   const { addItem } = useCart();
   const { user } = useAuth();
+  const { siteName } = useTheme();
+  const brandName = (siteName || 'KavyStore').trim();
   const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
   const toast = useToast();
 
@@ -221,7 +224,7 @@ export default function Product() {
       url: `https://bykavy.bond/product/${p.slug}`,
       brand: {
         '@type': 'Brand',
-        name: 'KavyStore',
+        name: brandName,
       },
       image: getImageUrl(p.primary_image),
       description: p.description || p.title,
@@ -233,10 +236,10 @@ export default function Product() {
         availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       },
     };
-  }, [productData]);
+  }, [productData, brandName]);
 
   usePageMeta({
-    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — KavyStore` : 'Product — KavyStore',
+    title: productData?.product ? `${productData.product.meta_title || productData.product.title} — ${brandName}` : `Product — ${brandName}`,
     description: productData?.product?.meta_description || productData?.product?.description?.slice(0, 155),
     jsonLd,
   });
@@ -469,7 +472,7 @@ export default function Product() {
       try {
         await navigator.share({
           title: product.title,
-          text: `Check out ${product.title} on KavyStore`,
+          text: `Check out ${product.title} on ${brandName}`,
           url: window.location.href,
         });
       } catch {
@@ -921,7 +924,7 @@ export default function Product() {
                         <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                         <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                       </svg>
-                      <span>{product.sku ? `Authentic KavyStore piece • SKU: ${product.sku}` : 'Authentic KavyStore craftsmanship'}</span>
+                      <span>{product.sku ? `Authentic ${brandName} piece • SKU: ${product.sku}` : `Authentic ${brandName} craftsmanship`}</span>
                     </li>
                   </ul>
                 </div>

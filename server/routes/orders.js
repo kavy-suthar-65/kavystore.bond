@@ -6,6 +6,11 @@ import { authenticateToken } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
 import { invalidateCache } from '../utils/cache.js';
 import { sendOrderConfirmationEmail } from '../services/email.js';
+import {
+  attachCodAdvanceDetails,
+  computeCodAdvanceBreakdown,
+  restoreOrderStock,
+} from '../utils/codAdvance.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -183,16 +188,20 @@ router.post('/', async (req, res) => {
           if (!variantInfo) {
             variantInfo = `${variant.type === 'color' ? 'Color' : 'Size'}: ${variant.value}`;
           }
+        } else {
+          // Ignore stale/invalid variant references that no longer exist in DB
+          variantInfo = item.variantLabel || item.variant_info || '';
         }
       }
 
+      const validVariantId = variantId && /^\d+$/.test(String(variantId)) ? String(variantId) : '';
       const itemPrice = Math.max(1, Number(product.price) + priceModifier);
       const itemTotal = itemPrice * qty;
       subtotal += itemTotal;
 
       validatedItems.push({
         product_id: product.id,
-        variant_id: variantId ? String(variantId) : '',
+        variant_id: validVariantId,
         title: product.title,
         price: itemPrice,
         quantity: qty,
@@ -241,6 +250,10 @@ router.post('/', async (req, res) => {
       'cod_min_order',
       'cod_max_order',
       'cod_charge',
+      'cod_advance_enabled',
+      'cod_advance_amount',
+      'cod_upi_id',
+      'cod_upi_qr_url',
     ]);
 
     const freeShippingThreshold = parseFloat(settings.free_shipping_threshold ?? '1999');
@@ -266,6 +279,19 @@ router.post('/', async (req, res) => {
     }
 
     const total = Math.max(0, subtotal + shippingCost - serverDiscount);
+    const codAdvance = paymentMethod === 'cod'
+      ? computeCodAdvanceBreakdown(total, settings)
+      : { enabled: false, advanceAmount: 0, remainingCodAmount: 0 };
+
+    if (paymentMethod === 'cod' && codAdvance.enabled) {
+      const hasUpi = Boolean((settings.cod_upi_id || '').trim() || (settings.cod_upi_qr_url || '').trim());
+      if (!hasUpi) {
+        return res.status(400).json({
+          error: 'COD advance UPI payment is not configured yet. Please add UPI ID or QR Code in Admin → Payments.',
+        });
+      }
+    }
+
     const orderNumber = generateOrderNumber();
 
     const { data: orderId, error: orderError } = await supabase.rpc('create_order', {
@@ -286,7 +312,7 @@ router.post('/', async (req, res) => {
       p_shipping_country: shippingAddress.country || 'India',
       p_notes: String(notes || '').slice(0, 500),
       p_coupon_code: appliedCode,
-      p_items: JSON.stringify(validatedItems),
+      p_items: validatedItems,
     });
 
     if (orderError) throw orderError;
@@ -310,8 +336,8 @@ router.post('/', async (req, res) => {
 
     const accessToken = generateOrderAccessToken(orderNumber, normalizedEmail);
 
-    // Send confirmation email asynchronously for COD (prepaid sends on verify)
-    if (paymentMethod === 'cod') {
+    // Send confirmation email immediately only if COD has no advance payment gate
+    if (paymentMethod === 'cod' && !codAdvance.enabled) {
       sendOrderConfirmationEmail({
         to: normalizedEmail,
         orderNumber,
@@ -331,6 +357,9 @@ router.post('/', async (req, res) => {
       discount: serverDiscount,
       total,
       paymentMethod,
+      codAdvanceRequired: codAdvance.enabled,
+      codAdvanceAmount: codAdvance.advanceAmount,
+      codRemainingAmount: codAdvance.remainingCodAmount,
       autoCreatedAccount,
       token: userToken,
       accessToken,
@@ -378,12 +407,16 @@ router.post('/track', async (req, res) => {
       .select('id, title, price, quantity, total, image, variant_info')
       .eq('order_id', order.id);
 
+    const enrichedOrder = await attachCodAdvanceDetails(order);
+
     res.json({
       order: {
         order_number: order.order_number,
         status: order.status,
         payment_method: order.payment_method,
         payment_status: order.payment_status,
+        payment_id: order.payment_id,
+        cod_advance: enrichedOrder.cod_advance || null,
         courier_tracking: order.courier_tracking,
         subtotal: order.subtotal,
         shipping_cost: order.shipping_cost,
@@ -462,20 +495,8 @@ router.post('/:orderNumber/cancel', authenticateToken, async (req, res) => {
       })
       .eq('id', order.id);
 
-    // Restore product stock
-    const { data: items } = await supabase
-      .from('order_items')
-      .select('product_id, quantity')
-      .eq('order_id', order.id);
-
-    for (const item of items || []) {
-      if (item.product_id) {
-        const { data: prod } = await supabase.from('products').select('stock').eq('id', item.product_id).single();
-        if (prod) {
-          await supabase.from('products').update({ stock: prod.stock + item.quantity }).eq('id', item.product_id);
-        }
-      }
-    }
+    // Restore product & variant stock
+    await restoreOrderStock(order.id);
     invalidateCache('products:');
 
     res.json({ message: 'Order cancelled successfully', status: 'cancelled' });
@@ -576,9 +597,11 @@ router.get('/:orderNumber', async (req, res) => {
 
     if (itemsError) throw itemsError;
 
+    const enrichedOrder = await attachCodAdvanceDetails(order);
+
     res.json({
       order: {
-        ...order,
+        ...enrichedOrder,
         items: items || [],
         timeline: formatOrderTimeline(order),
       },

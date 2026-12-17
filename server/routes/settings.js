@@ -16,32 +16,36 @@ const SAFE_PAYMENT_KEYS = new Set([
   'cod_min_order',
   'cod_max_order',
   'cod_charge',
+  'cod_advance_enabled',
+  'cod_advance_amount',
+  'cod_upi_id',
+  'cod_upi_name',
+  'cod_upi_qr_url',
 ]);
 
 // GET /api/settings & /api/settings/public — Public settings (no auth required)
 const getPublicSettings = async (req, res) => {
   try {
-    const grouped = await cached('settings:public', SETTINGS_TTL, async () => {
-      const { data: settings, error } = await supabase
-        .from('settings')
-        .select('key, value, group_name')
-        .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement', 'payment']);
+    const { data: settings, error } = await supabase
+      .from('settings')
+      .select('key, value, group_name')
+      .in('group_name', ['general', 'social', 'seo', 'theme', 'shipping', 'announcement', 'payment']);
 
-      if (error) throw error;
+    if (error) throw error;
 
-      const out = {};
-      for (const s of (settings || [])) {
-        // Never expose secret API keys publicly
-        if (s.group_name === 'payment' && !SAFE_PAYMENT_KEYS.has(s.key)) {
-          continue;
-        }
-        if (!out[s.group_name]) out[s.group_name] = {};
-        out[s.group_name][s.key] = s.value;
+    const grouped = {};
+    for (const s of (settings || [])) {
+      // Never expose secret API keys publicly
+      if (s.group_name === 'payment' && !SAFE_PAYMENT_KEYS.has(s.key)) {
+        continue;
       }
-      return out;
-    });
+      if (!grouped[s.group_name]) grouped[s.group_name] = {};
+      grouped[s.group_name][s.key] = s.value;
+    }
 
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
     res.json({ settings: grouped });
   } catch (err) {
     console.error('[Settings] Public error:', err.message);

@@ -260,6 +260,15 @@ export async function seedDatabase() {
       { key: 'color_warning', value: '#111111', group_name: 'theme' },
       { key: 'color_danger', value: '#C1121F', group_name: 'theme' },
       { key: 'maintenance_mode', value: '0', group_name: 'general' },
+      { key: 'maintenance_title', value: "We'll Be Right Back", group_name: 'general' },
+      { key: 'maintenance_message', value: 'Our store is undergoing a quick scheduled upgrade to bring you fresh drops. Please check back shortly!', group_name: 'general' },
+      { key: 'maintenance_eta', value: '', group_name: 'general' },
+      { key: 'maintenance_show_contact', value: '1', group_name: 'general' },
+      { key: 'announcement_enabled', value: '1', group_name: 'announcement' },
+      { key: 'announcement_text', value: '✨ SPECIAL OFFER: GET 20% OFF YOUR FIRST ORDER — USE CODE: WELCOME10', group_name: 'announcement' },
+      { key: 'announcement_link', value: '/shop', group_name: 'announcement' },
+      { key: 'announcement_bg_color', value: '#000000', group_name: 'announcement' },
+      { key: 'announcement_text_color', value: '#FFFFFF', group_name: 'announcement' },
       { key: 'free_shipping_threshold', value: '1999', group_name: 'shipping' },
       { key: 'default_shipping_cost', value: '99', group_name: 'shipping' },
       { key: 'razorpay_enabled', value: '0', group_name: 'payment' },
@@ -269,6 +278,11 @@ export async function seedDatabase() {
       { key: 'cod_min_order', value: '0', group_name: 'payment' },
       { key: 'cod_max_order', value: '10000', group_name: 'payment' },
       { key: 'cod_charge', value: '0', group_name: 'payment' },
+      { key: 'cod_advance_enabled', value: '1', group_name: 'payment' },
+      { key: 'cod_advance_amount', value: '199', group_name: 'payment' },
+      { key: 'cod_upi_id', value: '', group_name: 'payment' },
+      { key: 'cod_upi_name', value: 'KavyStore', group_name: 'payment' },
+      { key: 'cod_upi_qr_url', value: '/storage/uploads/cod-upi-qr.png', group_name: 'payment' },
     ];
 
     await supabase.from('settings').upsert(defaultSettings, { onConflict: 'key' });

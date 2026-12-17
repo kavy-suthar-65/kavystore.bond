@@ -159,6 +159,19 @@ export default function TrackOrder() {
             <span>{formatPrice(order.total)}</span>
           </div>
 
+          {order.cod_advance && (
+            <div style={{ marginTop: '12px', padding: '12px 14px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', fontSize: '13.5px', color: '#166534', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>COD Advance Paid via UPI {order.cod_advance.utr ? `(UTR: ${order.cod_advance.utr})` : ''}</span>
+                <strong>-{formatPrice(order.cod_advance.advance_paid)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                <span>Balance Payable on Delivery (Cash)</span>
+                <span>{formatPrice(order.cod_advance.cod_balance)}</span>
+              </div>
+            </div>
+          )}
+
           <div style={{ marginTop: '20px', textAlign: 'center' }}>
             <Link to="/contact" style={{ fontSize: '13.5px', textDecoration: 'underline', color: '#475569' }}>
               Need help with this order? Contact Support

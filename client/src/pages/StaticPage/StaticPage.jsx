@@ -95,9 +95,12 @@ export default function StaticPage({ forcedSlug }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const brandName = (siteName || 'KavyStore').trim();
   const rawWhatsapp = getSetting('general', 'whatsapp_number', '919876543210').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${rawWhatsapp || '919876543210'}`;
   const supportEmail = getSetting('general', 'contact_email', '') || getSetting('general', 'support_email', 'kavy6565@gmail.com');
+  const supportPhone = getSetting('general', 'contact_phone', '');
+  const storeAddress = getSetting('general', 'address', 'Surat, Gujarat, India - 395006');
 
   useEffect(() => {
     async function loadPage() {
@@ -226,7 +229,7 @@ export default function StaticPage({ forcedSlug }) {
             <span className="static-page__badge">
               {isContactPage ? 'Customer Care & Support' : 'Official Legal Policy'}
             </span>
-            <span className="static-page__domain">KavyStore • Verified Store</span>
+            <span className="static-page__domain">{brandName} • Verified Store</span>
           </div>
 
           <h1 className="static-page__title">{cleanTitle}</h1>
@@ -292,6 +295,11 @@ export default function StaticPage({ forcedSlug }) {
                 <a href={`mailto:${supportEmail}`} className="contact-card__link">
                   {supportEmail}
                 </a>
+                {supportPhone && (
+                  <a href={`tel:${supportPhone.replace(/[^+\d]/g, '')}`} className="contact-card__link" style={{ display: 'block', marginTop: '6px' }}>
+                    {supportPhone}
+                  </a>
+                )}
               </div>
 
               <div className="contact-card">
@@ -332,8 +340,8 @@ export default function StaticPage({ forcedSlug }) {
                   </svg>
                 </div>
                 <h3 className="contact-card__title">Registered Office</h3>
-                <p className="contact-card__desc">KavyStore Studio & Warehouse</p>
-                <span className="contact-card__highlight">Surat, Gujarat, India - 395006</span>
+                <p className="contact-card__desc">{brandName} Studio &amp; Warehouse</p>
+                <span className="contact-card__highlight">{storeAddress}</span>
               </div>
             </div>
 

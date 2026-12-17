@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../components/Toast/Toast';
-import { api } from '../../utils/api';
+import { api, getImageUrl } from '../../utils/api';
 import './AdminPayments.css';
 
 export default function AdminPayments() {
-  const { getSetting } = useTheme();
+  const { getSetting, reloadSettings } = useTheme();
   const toast = useToast();
 
   // Razorpay State
@@ -33,6 +34,13 @@ export default function AdminPayments() {
   const [codMinOrder, setCodMinOrder] = useState('0');
   const [codMaxOrder, setCodMaxOrder] = useState('10000');
   const [codCharge, setCodCharge] = useState('0');
+  const [codAdvanceEnabled, setCodAdvanceEnabled] = useState(true);
+  const [codAdvanceAmount, setCodAdvanceAmount] = useState('199');
+  const [codUpiId, setCodUpiId] = useState('');
+  const [codUpiName, setCodUpiName] = useState('KavyStore');
+  const [codUpiQrUrl, setCodUpiQrUrl] = useState('');
+  const [generatedQrPreview, setGeneratedQrPreview] = useState('');
+  const [uploadingQr, setUploadingQr] = useState(false);
 
   const [saving, setSaving] = useState(false);
 
@@ -59,7 +67,52 @@ export default function AdminPayments() {
     setCodMinOrder(getSetting('payment', 'cod_min_order', '0'));
     setCodMaxOrder(getSetting('payment', 'cod_max_order', '10000'));
     setCodCharge(getSetting('payment', 'cod_charge', '0'));
+    setCodAdvanceEnabled(getSetting('payment', 'cod_advance_enabled', '1') !== '0');
+    setCodAdvanceAmount(getSetting('payment', 'cod_advance_amount', '199') || '199');
+    setCodUpiId(getSetting('payment', 'cod_upi_id', ''));
+    setCodUpiName(getSetting('payment', 'cod_upi_name', 'KavyStore') || 'KavyStore');
+    setCodUpiQrUrl(getSetting('payment', 'cod_upi_qr_url', ''));
   }, [getSetting]);
+
+  useEffect(() => {
+    const cleanUpi = codUpiId.trim();
+    if (!cleanUpi || codUpiQrUrl) {
+      setGeneratedQrPreview('');
+      return;
+    }
+    const amt = Math.max(1, Number(codAdvanceAmount) || 199).toFixed(2);
+    const params = new URLSearchParams({
+      pa: cleanUpi,
+      pn: codUpiName.trim() || 'KavyStore',
+      am: amt,
+      cu: 'INR',
+      tn: 'COD Advance Payment',
+    });
+    QRCode.toDataURL(`upi://pay?${params.toString()}`, { width: 180, margin: 1 })
+      .then(setGeneratedQrPreview)
+      .catch(() => setGeneratedQrPreview(''));
+  }, [codUpiId, codUpiName, codAdvanceAmount, codUpiQrUrl]);
+
+  const handleQrUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQr(true);
+    try {
+      const formData = new FormData();
+      formData.append('folder', 'uploads');
+      formData.append('image', file);
+      const res = await api.upload('/uploads', formData);
+      if (res?.url) {
+        setCodUpiQrUrl(res.url);
+        toast.success('UPI QR image uploaded!');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload QR image');
+    } finally {
+      setUploadingQr(false);
+      e.target.value = '';
+    }
+  };
 
   const handleSaveGateways = async (e) => {
     e.preventDefault();
@@ -82,6 +135,18 @@ export default function AdminPayments() {
     if (phonepeEnabled) {
       if (!phonepeMerchantId.trim() || !phonepeSaltKey.trim()) {
         toast.error('PhonePe Merchant ID and Salt Key are required when PhonePe is enabled.');
+        return;
+      }
+    }
+
+    if (codEnabled && codAdvanceEnabled) {
+      const amt = Number(codAdvanceAmount);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        toast.error('COD Advance Amount must be greater than ₹0.');
+        return;
+      }
+      if (!codUpiId.trim() && !codUpiQrUrl.trim()) {
+        toast.error('Please enter your UPI ID or upload a UPI QR image for COD advance payments.');
         return;
       }
     }
@@ -114,9 +179,15 @@ export default function AdminPayments() {
         { key: 'cod_min_order', value: codMinOrder, group_name: 'payment' },
         { key: 'cod_max_order', value: codMaxOrder, group_name: 'payment' },
         { key: 'cod_charge', value: codCharge, group_name: 'payment' },
+        { key: 'cod_advance_enabled', value: codAdvanceEnabled ? '1' : '0', group_name: 'payment' },
+        { key: 'cod_advance_amount', value: String(codAdvanceAmount || '199').trim(), group_name: 'payment' },
+        { key: 'cod_upi_id', value: codUpiId.trim(), group_name: 'payment' },
+        { key: 'cod_upi_name', value: codUpiName.trim() || 'KavyStore', group_name: 'payment' },
+        { key: 'cod_upi_qr_url', value: codUpiQrUrl.trim(), group_name: 'payment' },
       ];
 
       await api.post('/admin/settings', { settings: settingsPayload });
+      await reloadSettings();
       toast.success('Payment Gateway API configurations updated!');
     } catch (err) {
       toast.error('Failed to save gateway configuration');
@@ -411,6 +482,105 @@ export default function AdminPayments() {
                     onChange={(e) => setCodCharge(e.target.value)}
                   />
                 </div>
+              </div>
+
+              <div className="cod-advance-box">
+                <div className="cod-advance-box__head">
+                  <div>
+                    <h4>Partial COD Advance Payment via UPI</h4>
+                    <p className="text-secondary" style={{ fontSize: 'var(--text-xs)' }}>
+                      Require customers to pay a fixed token amount (e.g. ₹199) via UPI QR/ID before confirming any COD order.
+                    </p>
+                  </div>
+                  <label className="gateway-toggle">
+                    <input
+                      type="checkbox"
+                      checked={codAdvanceEnabled}
+                      onChange={(e) => setCodAdvanceEnabled(e.target.checked)}
+                    />
+                    <span className="toggle-label">{codAdvanceEnabled ? 'REQUIRED' : 'OFF'}</span>
+                  </label>
+                </div>
+
+                {codAdvanceEnabled && (
+                  <div className="cod-advance-box__grid animate-fade-down">
+                    <div className="admin-form-grid-3">
+                      <div className="input-group">
+                        <label className="input-label">Advance Payment Amount (₹) *</label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="input"
+                          value={codAdvanceAmount}
+                          onChange={(e) => setCodAdvanceAmount(e.target.value)}
+                          required={codEnabled && codAdvanceEnabled}
+                        />
+                      </div>
+
+                      <div className="input-group">
+                        <label className="input-label">Your UPI ID (VPA) *</label>
+                        <input
+                          type="text"
+                          className="input"
+                          placeholder="e.g. yourshop@okicici or 9876543210@ybl"
+                          value={codUpiId}
+                          onChange={(e) => setCodUpiId(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="input-group">
+                        <label className="input-label">Payee / Business Name</label>
+                        <input
+                          type="text"
+                          className="input"
+                          placeholder="KavyStore"
+                          value={codUpiName}
+                          onChange={(e) => setCodUpiName(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="cod-qr-config-row">
+                      <div style={{ flex: 1 }}>
+                        <label className="input-label">Custom UPI QR Code Image (Optional)</label>
+                        <p className="text-secondary" style={{ fontSize: 'var(--text-xs)', marginBottom: '8px' }}>
+                          If left empty, a dynamic ₹{codAdvanceAmount || '199'} QR code is automatically generated from your UPI ID.
+                        </p>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <label className="btn btn--outline btn--sm" style={{ cursor: 'pointer' }}>
+                            {uploadingQr ? 'Uploading...' : 'Upload QR Image'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleQrUpload}
+                              disabled={uploadingQr}
+                              style={{ display: 'none' }}
+                            />
+                          </label>
+                          {codUpiQrUrl && (
+                            <button
+                              type="button"
+                              className="btn btn--ghost btn--sm"
+                              onClick={() => setCodUpiQrUrl('')}
+                            >
+                              Remove Custom QR
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {(codUpiQrUrl || generatedQrPreview) && (
+                        <div className="cod-qr-preview">
+                          <img
+                            src={codUpiQrUrl ? getImageUrl(codUpiQrUrl) : generatedQrPreview}
+                            alt="UPI QR Preview"
+                          />
+                          <span>{codUpiQrUrl ? 'Custom QR' : `Auto QR (₹${codAdvanceAmount || 199})`}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

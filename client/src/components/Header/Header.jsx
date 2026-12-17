@@ -171,14 +171,23 @@ function TrustPillGroup({ clone = false }) {
 export default function Header() {
   const { itemCount, toggleCart } = useCart();
   const { user, isAuthenticated } = useAuth();
-  const { getSetting } = useTheme();
+  const { siteName, getSetting } = useTheme();
   const { wishlistCount } = useWishlist();
   const location = useLocation();
 
-  const freeShippingThreshold = Number(getSetting('shipping', 'free_shipping_threshold', '1999')).toLocaleString('en-IN');
-  const annoEnabled = getSetting('announcement', 'announcement_enabled', '0') === '1';
-  const annoText = getSetting('announcement', 'announcement_text', '');
-  const annoLink = getSetting('announcement', 'announcement_link', '');
+  const brandName = (siteName || 'KavyStore').trim();
+  const rawFreeThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999'));
+  const freeShippingThreshold = (Number.isFinite(rawFreeThreshold) ? rawFreeThreshold : 1999).toLocaleString('en-IN');
+  const annoEnabledRaw = getSetting('announcement', 'announcement_enabled', '1');
+  const annoEnabled = annoEnabledRaw === '1' || annoEnabledRaw === 'true' || annoEnabledRaw === true;
+  const annoText = getSetting(
+    'announcement',
+    'announcement_text',
+    '✨ SPECIAL OFFER: GET 20% OFF YOUR FIRST ORDER — USE CODE: WELCOME10'
+  );
+  const annoLink = getSetting('announcement', 'announcement_link', '/shop');
+  const annoBgColor = getSetting('announcement', 'announcement_bg_color', '#000000') || '#000000';
+  const annoTextColor = getSetting('announcement', 'announcement_text_color', '#FFFFFF') || '#FFFFFF';
 
   const accountLink = isAuthenticated
     ? (user?.role === 'admin' ? '/kavy-admin-x7' : '/account')
@@ -262,24 +271,45 @@ export default function Header() {
       onMouseEnter={handleHeaderMouseEnter}
       onMouseLeave={handleHeaderMouseLeave}
     >
-      {/* ─── 1. TOP NOTICE STRIP (White & Black Theme) ─── */}
-      <div className="top-notice-strip">
-        <div className="top-notice-content">
-          {annoEnabled && annoText ? (
-            annoLink ? (
-              <Link to={annoLink} style={{ color: 'inherit', textDecoration: 'none' }}>{annoText}</Link>
+      {/* ─── 1. TOP NOTICE STRIP (Dynamic Admin Announcement Bar) ─── */}
+      {annoEnabled && (
+        <div
+          className="top-notice-strip"
+          style={{ backgroundColor: annoBgColor, color: annoTextColor }}
+        >
+          <div className="top-notice-content">
+            {annoText && annoText.trim() ? (
+              annoLink && annoLink.trim() ? (
+                /^https?:\/\//i.test(annoLink.trim()) ? (
+                  <a
+                    href={annoLink.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="top-notice-link"
+                  >
+                    {annoText}
+                  </a>
+                ) : (
+                  <Link
+                    to={annoLink.trim().startsWith('/') ? annoLink.trim() : `/${annoLink.trim()}`}
+                    className="top-notice-link"
+                  >
+                    {annoText}
+                  </Link>
+                )
+              ) : (
+                <span>{annoText}</span>
+              )
             ) : (
-              <span>{annoText}</span>
-            )
-          ) : (
-            <>
-              <span>Free shipping on orders above Rs. {freeShippingThreshold}</span>
-              <span className="notice-divider">|</span>
-              <span>Delivery across India</span>
-            </>
-          )}
+              <>
+                <span>Free shipping on orders above Rs. {freeShippingThreshold}</span>
+                <span className="notice-divider">|</span>
+                <span>Delivery across India</span>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ─── 2. STICKY MAIN NAVBAR (White & Black) ─── */}
       <div className={`navbar-main-sticky ${scrolled ? 'navbar-main-sticky--scrolled' : ''}`}>
@@ -296,9 +326,9 @@ export default function Header() {
             <span className="hamburger-line" />
           </button>
 
-          {/* BRAND LOGO DESIGN: KavyStore */}
-          <Link to="/" className="navbar-logo" id="header-logo" aria-label="KavyStore">
-            <img src={siteLogo} alt="KavyStore" className="navbar-logo-img" />
+          {/* BRAND LOGO DESIGN */}
+          <Link to="/" className="navbar-logo" id="header-logo" aria-label={brandName}>
+            <img src={siteLogo} alt={brandName} className="navbar-logo-img" />
           </Link>
 
           {/* 6 DESKTOP NAVIGATION BUTTONS */}

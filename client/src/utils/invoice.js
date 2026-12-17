@@ -1,9 +1,20 @@
 import { formatDate, getImageUrl } from './api';
 
-export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'kavy6565@gmail.com' } = {}) {
+export function printOrderInvoice(
+  ord,
+  {
+    siteName = 'KavyStore',
+    siteSubtitle = 'Premium Clothing',
+    storeAddress = 'Surat, India',
+    gstNumber = '',
+    supportEmail = 'kavy6565@gmail.com',
+  } = {}
+) {
   if (!ord) return false;
   const printWindow = window.open('', '_blank');
   if (!printWindow) return false;
+  const brand = (siteName || 'KavyStore').trim();
+  const tagline = (siteSubtitle || 'Premium Clothing').trim();
 
   const items = Array.isArray(ord.items) ? ord.items : [];
   const itemsRows = items
@@ -34,7 +45,7 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'kavy656
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Invoice #${orderNumber} — KavyStore</title>
+        <title>Invoice #${orderNumber} — ${brand}</title>
         <style>
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif; padding: 40px; color: #111; background: #FFF; }
@@ -56,8 +67,8 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'kavy656
       <body>
         <div class="invoice-header">
           <div>
-            <div class="logo">KavyStore</div>
-            <p style="font-size: 13px; color: #555; margin-top: 4px;">Premium Clothing &amp; Lifestyle — Surat, India</p>
+            <div class="logo">${brand}</div>
+            <p style="font-size: 13px; color: #555; margin-top: 4px;">${tagline}${storeAddress ? ` — ${storeAddress}` : ''}</p>
             ${gstNumber ? `<p style="font-size: 12px; color: #777;">GSTIN: ${gstNumber}</p>` : ''}
           </div>
           <div>
@@ -121,10 +132,20 @@ export function printOrderInvoice(ord, { gstNumber = '', supportEmail = 'kavy656
             <td>Grand Total:</td>
             <td style="text-align: right;">₹${Number(ord.total || 0).toLocaleString('en-IN')}</td>
           </tr>
+          ${ord.cod_advance ? `
+            <tr style="color: #065F46;">
+              <td>COD Advance Paid (UPI${ord.cod_advance.utr ? ` • UTR: ${ord.cod_advance.utr}` : ''}):</td>
+              <td style="text-align: right;">-₹${Number(ord.cod_advance.advance_paid || 0).toLocaleString('en-IN')}</td>
+            </tr>
+            <tr style="font-weight: 700;">
+              <td>Balance Payable on Delivery (Cash):</td>
+              <td style="text-align: right;">₹${Number(ord.cod_advance.cod_balance ?? 0).toLocaleString('en-IN')}</td>
+            </tr>
+          ` : ''}
         </table>
 
         <div class="invoice-footer">
-          <p>Thank you for shopping with KavyStore! For customer support, email ${supportEmail}</p>
+          <p>Thank you for shopping with ${brand}! For customer support, email ${supportEmail}</p>
           <p style="margin-top: 4px;">This is a computer-generated invoice and requires no physical signature.</p>
         </div>
       </body>

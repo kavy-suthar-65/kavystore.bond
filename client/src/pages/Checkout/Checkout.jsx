@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -24,7 +25,7 @@ function loadScript(src) {
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
   const { user, refetchUser } = useAuth();
-  const { getSetting } = useTheme();
+  const { siteName, getSetting } = useTheme();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -71,6 +72,16 @@ export default function Checkout() {
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [codUpiModal, setCodUpiModal] = useState(null);
+  const [utrInput, setUtrInput] = useState('');
+  const [utrError, setUtrError] = useState('');
+  const [verifyingUtr, setVerifyingUtr] = useState(false);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [paymentSecondsLeft, setPaymentSecondsLeft] = useState(600);
+  const expiringRef = useRef(false);
+  const orderCompletedRef = useRef(false);
+  const codUpiModalRef = useRef(null);
+  codUpiModalRef.current = codUpiModal;
 
   useEffect(() => {
     if (enabledMethods.length > 0 && !enabledMethods.find((m) => m.id === paymentMethod)) {
@@ -79,7 +90,7 @@ export default function Checkout() {
   }, [enabledMethods, paymentMethod]);
 
   useEffect(() => {
-    if (items.length === 0) {
+    if (items.length === 0 && !orderCompletedRef.current) {
       navigate('/shop');
     }
   }, [items, navigate]);
@@ -123,14 +134,24 @@ export default function Checkout() {
   };
 
   // Dynamic shipping & COD rules from settings
-  const freeShippingThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999')) || 1999;
-  const defaultShippingCost = parseFloat(getSetting('shipping', 'default_shipping_cost', '99')) || 99;
+  const rawThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999'));
+  const rawDefaultShipping = parseFloat(getSetting('shipping', 'default_shipping_cost', '99'));
+  const freeShippingThreshold = Number.isFinite(rawThreshold) ? rawThreshold : 1999;
+  const defaultShippingCost = Number.isFinite(rawDefaultShipping) ? rawDefaultShipping : 99;
   const codCharge = paymentMethod === 'cod' ? (parseFloat(getSetting('payment', 'cod_charge', '0')) || 0) : 0;
 
   const baseShipping = subtotal >= freeShippingThreshold ? 0 : defaultShippingCost;
   const shippingCost = baseShipping + codCharge;
   const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
   const grandTotal = Math.max(0, subtotal + shippingCost - discountAmount);
+
+  const codAdvanceEnabled = getSetting('payment', 'cod_advance_enabled', '1') !== '0';
+  const rawAdvanceAmount = parseFloat(getSetting('payment', 'cod_advance_amount', '199'));
+  const configuredAdvanceAmount = Number.isFinite(rawAdvanceAmount) && rawAdvanceAmount > 0 ? rawAdvanceAmount : 199;
+  const codAdvancePayable = paymentMethod === 'cod' && codAdvanceEnabled
+    ? Math.min(configuredAdvanceAmount, grandTotal)
+    : 0;
+  const codRemainingAmount = Math.max(0, grandTotal - codAdvancePayable);
 
   const handleApplyCoupon = async (e, overrideCode) => {
     if (e) e.preventDefault();
@@ -150,14 +171,21 @@ export default function Checkout() {
     }
   };
 
+  const showCheckoutError = useCallback((msg) => {
+    const message = msg || 'Failed to place order. Please try again.';
+    setError(message);
+    toast.error(message);
+  }, [toast]);
+
   const finishOrder = (orderNumber, accessToken) => {
+    orderCompletedRef.current = true;
     if (accessToken) {
       try {
         sessionStorage.setItem(`kavy_order_access_${orderNumber}`, accessToken);
       } catch { /* ignore */ }
     }
-    clearCart();
     navigate(`/order-confirmation/${orderNumber}${accessToken ? `?access=${encodeURIComponent(accessToken)}` : ''}`);
+    clearCart();
   };
 
   const handleSubmitOrder = async (e) => {
@@ -165,29 +193,29 @@ export default function Checkout() {
     setError('');
 
     if (!email || !email.includes('@')) {
-      setError('Please provide a valid Gmail or Email address');
+      showCheckoutError('Please provide a valid Gmail or Email address');
       return;
     }
     if (!name || name.trim().length < 2) {
-      setError('Please enter your full name (minimum 2 characters)');
+      showCheckoutError('Please enter your full name (minimum 2 characters)');
       return;
     }
     const cleanPhone = phone.replace(/\D/g, '');
     if (!cleanPhone || cleanPhone.length < 10) {
-      setError('Please enter a valid 10-digit mobile or WhatsApp phone number');
+      showCheckoutError('Please enter a valid 10-digit mobile or WhatsApp phone number');
       return;
     }
     if (!addressLine1 || addressLine1.trim().length < 4) {
-      setError('Please enter your complete address (House/Flat No., Building, Street)');
+      showCheckoutError('Please enter your complete address (House/Flat No., Building, Street)');
       return;
     }
     if (!city || city.trim().length < 2) {
-      setError('Please enter your City or Town');
+      showCheckoutError('Please enter your City or Town');
       return;
     }
     const cleanPostal = postalCode.replace(/\D/g, '');
     if (!cleanPostal || cleanPostal.length !== 6) {
-      setError('Please enter a valid 6-digit Indian PIN code');
+      showCheckoutError('Please enter a valid 6-digit Indian PIN code');
       return;
     }
 
@@ -255,6 +283,26 @@ export default function Checkout() {
       });
 
       if (paymentMethod === 'cod') {
+        if (payInit.codAdvance) {
+          let generatedQr = '';
+          if (payInit.upiUri) {
+            try {
+              generatedQr = await QRCode.toDataURL(payInit.upiUri, { width: 220, margin: 1 });
+            } catch { /* ignore */ }
+          }
+          setUtrInput('');
+          setUtrError('');
+          setCopiedUpi(false);
+          expiringRef.current = false;
+          const validSeconds = Number(payInit.expiresInSeconds);
+          const expiresAtMs = Number.isFinite(validSeconds) && validSeconds > 0
+            ? Date.now() + validSeconds * 1000
+            : (payInit.expiresAt ? new Date(payInit.expiresAt).getTime() : Date.now() + 10 * 60 * 1000);
+          setPaymentSecondsLeft(Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000)));
+          setCodUpiModal({ ...payInit, accessToken, generatedQr, expiresAtMs });
+          setSubmitting(false);
+          return;
+        }
         toast.success('Order placed successfully!');
         finishOrder(orderNumber, accessToken);
         return;
@@ -270,9 +318,10 @@ export default function Checkout() {
           key: payInit.key_id,
           amount: payInit.amount,
           currency: payInit.currency || 'INR',
-          name: 'KavyStore',
+          name: (siteName || 'KavyStore').trim(),
           description: `Order #${orderNumber}`,
           order_id: payInit.order_id,
+          timeout: 600,
           prefill: payInit.customer || { name, email, contact: phone },
           theme: { color: '#000000' },
           handler: async (response) => {
@@ -303,6 +352,7 @@ export default function Checkout() {
       }
 
       if (paymentMethod === 'phonepe' && payInit.redirect_url) {
+        orderCompletedRef.current = true;
         if (accessToken) {
           try { sessionStorage.setItem(`kavy_order_access_${orderNumber}`, accessToken); } catch { /* ignore */ }
         }
@@ -312,6 +362,7 @@ export default function Checkout() {
       }
 
       if (paymentMethod === 'cashfree' && payInit.payment_session_id) {
+        orderCompletedRef.current = true;
         if (accessToken) {
           try { sessionStorage.setItem(`kavy_order_access_${orderNumber}`, accessToken); } catch { /* ignore */ }
         }
@@ -322,13 +373,96 @@ export default function Checkout() {
           await cashfree.checkout({ paymentSessionId: payInit.payment_session_id, redirectTarget: '_self' });
           return;
         }
+        orderCompletedRef.current = false;
         throw new Error('Failed to load Cashfree SDK.');
       }
+
+      throw new Error(payInit?.error || 'Could not open payment page. Please try again.');
     } catch (err) {
-      setError(err.message || 'Failed to place order. Please try again.');
+      showCheckoutError(err.message || 'Failed to place order. Please try again.');
       setSubmitting(false);
     }
   };
+
+  const handleCopyUpi = async () => {
+    if (!codUpiModal?.upiId) return;
+    try {
+      await navigator.clipboard.writeText(codUpiModal.upiId);
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch {
+      toast.info(`UPI ID: ${codUpiModal.upiId}`);
+    }
+  };
+
+  const handleVerifyCodAdvance = async (e) => {
+    e.preventDefault();
+    if (!codUpiModal) return;
+    setUtrError('');
+    const cleanUtr = utrInput.trim().replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,30}$/.test(cleanUtr)) {
+      setUtrError('Please enter a valid 8–30 character UPI Reference / UTR number from your payment app.');
+      return;
+    }
+
+    setVerifyingUtr(true);
+    try {
+      const verifyRes = await api.post('/payments/verify', {
+        orderNumber: codUpiModal.orderNumber,
+        gateway: 'cod_upi_advance',
+        utr: cleanUtr,
+      });
+      toast.success(verifyRes.message || '₹199 COD advance verified & order confirmed!');
+      const { orderNumber, accessToken } = codUpiModal;
+      setCodUpiModal(null);
+      finishOrder(orderNumber, accessToken);
+    } catch (err) {
+      setUtrError(err.message || 'Could not verify UTR. Please check and try again.');
+    } finally {
+      setVerifyingUtr(false);
+    }
+  };
+
+  const closeCodModalWithCancel = useCallback(async (reason = 'cancelled') => {
+    const currentModal = codUpiModalRef.current;
+    if (!currentModal) return;
+    codUpiModalRef.current = null;
+    setCodUpiModal(null);
+    await api.post('/payments/cod-cancel', {
+      orderNumber: currentModal.orderNumber,
+      accessToken: currentModal.accessToken,
+      reason,
+    }).catch(() => {});
+  }, []);
+
+  const handleCancelCodModal = async () => {
+    if (!codUpiModal || verifyingUtr) return;
+    await closeCodModalWithCancel('cancelled');
+    toast.info('COD advance payment cancelled. Complete ₹199 payment to place a COD order.');
+  };
+
+  useEffect(() => {
+    if (!codUpiModal?.expiresAtMs) return undefined;
+
+    const tick = () => {
+      const secs = Math.max(0, Math.ceil((codUpiModal.expiresAtMs - Date.now()) / 1000));
+      setPaymentSecondsLeft(secs);
+      if (secs <= 0 && !expiringRef.current) {
+        expiringRef.current = true;
+        closeCodModalWithCancel('expired');
+        const msg = 'Payment session expired after 10 minutes and was automatically closed. Please try again.';
+        setError(msg);
+        toast.error(msg);
+      }
+    };
+
+    tick();
+    const timerId = setInterval(tick, 1000);
+    return () => clearInterval(timerId);
+  }, [codUpiModal, closeCodModalWithCancel, toast]);
+
+  const timerMinutes = String(Math.floor(paymentSecondsLeft / 60)).padStart(2, '0');
+  const timerSeconds = String(paymentSecondsLeft % 60).padStart(2, '0');
 
   return (
     <div className="checkout-page container">
@@ -576,30 +710,68 @@ export default function Checkout() {
           <section className="checkout-section">
             <h2 className="checkout-section__title">3. Payment Method</h2>
             <div className="payment-options">
-              {enabledMethods.map((p) => (
-                <label key={p.id} className={`payment-option ${paymentMethod === p.id ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value={p.id}
-                    checked={paymentMethod === p.id}
-                    onChange={() => setPaymentMethod(p.id)}
-                  />
-                  <div className="payment-option__info">
-                    <span className="payment-option__name">{p.name}</span>
-                    <span className="payment-option__desc">{p.desc}</span>
-                  </div>
-                </label>
-              ))}
+              {enabledMethods.map((p) => {
+                const isCodAdvance = p.id === 'cod' && codAdvanceEnabled;
+                return (
+                  <label key={p.id} className={`payment-option ${paymentMethod === p.id ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={p.id}
+                      checked={paymentMethod === p.id}
+                      onChange={() => setPaymentMethod(p.id)}
+                    />
+                    <div className="payment-option__info">
+                      <span className="payment-option__name">
+                        {p.name}
+                        {isCodAdvance && (
+                          <span className="cod-advance-badge">
+                            ₹{configuredAdvanceAmount} UPI Advance
+                          </span>
+                        )}
+                      </span>
+                      <span className="payment-option__desc">
+                        {isCodAdvance
+                          ? `Pay ₹${configuredAdvanceAmount} via UPI now to confirm COD order & pay remaining amount in cash on delivery.`
+                          : p.desc}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
+
+            {paymentMethod === 'cod' && codAdvancePayable > 0 && (
+              <div className="cod-split-notice animate-fade-down">
+                <div className="cod-split-notice__title">
+                  Partial COD Split Payment Breakdown
+                </div>
+                <div className="cod-split-notice__rows">
+                  <div>
+                    <span>Pay Now (via UPI QR / App):</span>
+                    <strong>{formatPrice(codAdvancePayable)}</strong>
+                  </div>
+                  <div>
+                    <span>Pay on Delivery (Cash):</span>
+                    <strong>{formatPrice(codRemainingAmount)}</strong>
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
+
+          {error && <div className="auth-error animate-fade-down" style={{ marginTop: '14px' }}>{error}</div>}
 
           <button
             type="submit"
             className="btn btn--primary btn--lg btn--full submit-order-btn"
             disabled={submitting}
           >
-            {submitting ? 'Processing Order...' : `Complete Order — ${formatPrice(grandTotal)}`}
+            {submitting
+              ? 'Processing Order...'
+              : codAdvancePayable > 0
+                ? `Pay ${formatPrice(codAdvancePayable)} via UPI & Confirm COD Order`
+                : `Complete Order — ${formatPrice(grandTotal)}`}
           </button>
         </div>
 
@@ -702,10 +874,140 @@ export default function Checkout() {
                 <span>Total (Incl. all taxes)</span>
                 <span>{formatPrice(grandTotal)}</span>
               </div>
+              {codAdvancePayable > 0 && (
+                <div className="summary-cod-split">
+                  <div className="summary-line summary-cod-split__now">
+                    <span>Pay Now (COD Advance via UPI)</span>
+                    <strong>{formatPrice(codAdvancePayable)}</strong>
+                  </div>
+                  <div className="summary-line">
+                    <span>Balance Cash on Delivery</span>
+                    <strong>{formatPrice(codRemainingAmount)}</strong>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </form>
+
+      {codUpiModal && (
+        <div className="upi-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
+          <div className="upi-modal animate-scale-in">
+            <div className="upi-modal__header">
+              <div>
+                <h2 id="upi-modal-title">Pay {formatPrice(codUpiModal.advanceAmount)} COD Advance</h2>
+                <p>Order #{codUpiModal.orderNumber}</p>
+              </div>
+              <button
+                type="button"
+                className="upi-modal__close"
+                onClick={handleCancelCodModal}
+                disabled={verifyingUtr}
+                aria-label="Cancel payment"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={`upi-timer-bar ${paymentSecondsLeft <= 60 ? 'upi-timer-bar--urgent' : ''}`}>
+              <span>⏱️ Complete payment within</span>
+              <strong>{timerMinutes}:{timerSeconds}</strong>
+              <span className="upi-timer-bar__sub">(Auto-closes after 10 min)</span>
+            </div>
+
+            <div className="upi-modal__split">
+              <div className="upi-split-pill upi-split-pill--now">
+                <span>Pay Now (UPI)</span>
+                <strong>{formatPrice(codUpiModal.advanceAmount)}</strong>
+              </div>
+              <div className="upi-split-pill">
+                <span>Cash on Delivery</span>
+                <strong>{formatPrice(codUpiModal.remainingCodAmount)}</strong>
+              </div>
+            </div>
+
+            <div className="upi-modal__qr-section">
+              {(codUpiModal.qrUrl || codUpiModal.generatedQr) && (
+                <div className="upi-qr-frame">
+                  <img
+                    src={codUpiModal.qrUrl ? getImageUrl(codUpiModal.qrUrl) : codUpiModal.generatedQr}
+                    alt={`Scan to pay ₹${codUpiModal.advanceAmount} via UPI`}
+                    onError={(e) => {
+                      if (codUpiModal.generatedQr && e.currentTarget.src !== codUpiModal.generatedQr) {
+                        e.currentTarget.src = codUpiModal.generatedQr;
+                      } else if (codUpiModal.qrUrl && !e.currentTarget.dataset.retriedLocal) {
+                        e.currentTarget.dataset.retriedLocal = '1';
+                        e.currentTarget.src = codUpiModal.qrUrl;
+                      }
+                    }}
+                  />
+                </div>
+              )}
+              <p className="upi-scan-hint">
+                Scan with <strong>GPay, PhonePe, Paytm, BHIM</strong> or any UPI app to pay{' '}
+                <strong>{formatPrice(codUpiModal.advanceAmount)}</strong>
+              </p>
+
+              {codUpiModal.upiId && (
+                <div className="upi-id-copy-box">
+                  <span>UPI ID: <strong>{codUpiModal.upiId}</strong></span>
+                  <button type="button" className="btn btn--outline btn--sm" onClick={handleCopyUpi}>
+                    {copiedUpi ? 'Copied ✓' : 'Copy'}
+                  </button>
+                </div>
+              )}
+
+              {codUpiModal.upiUri && (
+                <a href={codUpiModal.upiUri} className="btn btn--outline btn--full upi-app-btn">
+                  Open UPI App to Pay {formatPrice(codUpiModal.advanceAmount)}
+                </a>
+              )}
+            </div>
+
+            <form onSubmit={handleVerifyCodAdvance} className="upi-utr-form">
+              <label className="input-label" htmlFor="cod-utr-input">
+                Enter 12-Digit UPI Reference / UTR Number *
+              </label>
+              <input
+                id="cod-utr-input"
+                type="text"
+                className="input"
+                placeholder="e.g. 432819283746"
+                value={utrInput}
+                onChange={(e) => setUtrInput(e.target.value)}
+                required
+                autoFocus
+              />
+              <span className="input-hint">
+                After paying {formatPrice(codUpiModal.advanceAmount)}, copy the 12-digit UTR / UPI Transaction ID from your UPI payment screen and enter it above.
+              </span>
+
+              {utrError && <div className="auth-error" style={{ marginTop: '8px' }}>{utrError}</div>}
+
+              <div className="upi-modal__actions">
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--lg btn--full"
+                  disabled={verifyingUtr}
+                >
+                  {verifyingUtr
+                    ? 'Verifying & Confirming...'
+                    : `Verify ${formatPrice(codUpiModal.advanceAmount)} Payment & Confirm Order`}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--full"
+                  onClick={handleCancelCodModal}
+                  disabled={verifyingUtr}
+                >
+                  Cancel &amp; Go Back
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

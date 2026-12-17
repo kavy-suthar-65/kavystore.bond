@@ -15,9 +15,11 @@
    ────────────────────────────────────────────────── */
 .top-notice-strip {
   background: #000000;
+  color: #f3f4f6;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   padding: 6px 16px;
   text-align: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .top-notice-content {
@@ -27,8 +29,19 @@
   gap: 12px;
   font-size: 0.8rem;
   letter-spacing: 0.03em;
-  color: #f3f4f6;
+  color: inherit;
   font-weight: 500;
+}
+
+.top-notice-link {
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.top-notice-link:hover {
+  text-decoration: underline;
+  opacity: 0.9;
 }
 
 .notice-divider {

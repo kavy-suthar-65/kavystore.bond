@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '../utils/api';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { api, clearApiCache } from '../utils/api';
 
 const ThemeContext = createContext(null);
 
@@ -20,6 +20,7 @@ const DEFAULT_THEME = {
 };
 
 const SETTINGS_CACHE_KEY = 'kavy_public_settings';
+const SETTINGS_SYNC_KEY = 'kavy_settings_updated_at';
 
 function readCachedSettings() {
   try {
@@ -33,35 +34,10 @@ function readCachedSettings() {
 export function ThemeProvider({ children }) {
   const [settings, setSettings] = useState(readCachedSettings);
   const [loading, setLoading] = useState(() => Object.keys(readCachedSettings()).length === 0);
+  const lastFetchRef = useRef(0);
 
-  useEffect(() => {
-    if (settings?.theme) {
-      applyTheme(settings.theme);
-    }
-    loadSettings();
-  }, []);
-
-  async function loadSettings() {
-    try {
-      const data = await api.get('/settings/public');
-      if (data?.settings) {
-        setSettings(data.settings);
-        try {
-          localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data.settings));
-        } catch { /* ignore quota */ }
-
-        if (data.settings.theme) {
-          applyTheme(data.settings.theme);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load settings:', err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function applyTheme(theme) {
+  const applyTheme = useCallback((theme) => {
+    if (!theme) return;
     const root = document.documentElement;
     const tokenMap = {
       color_background: '--color-background',
@@ -98,7 +74,74 @@ export function ThemeProvider({ children }) {
         root.style.setProperty(cssVar, value);
       }
     });
-  }
+  }, []);
+
+  const loadSettings = useCallback(async ({ broadcast = false } = {}) => {
+    try {
+      clearApiCache();
+      const data = await api.get(`/settings/public?_t=${Date.now()}`, {
+        noCache: true,
+        cache: 'no-store',
+      });
+      if (data?.settings) {
+        lastFetchRef.current = Date.now();
+        setSettings(data.settings);
+        try {
+          localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data.settings));
+          if (broadcast) {
+            localStorage.setItem(SETTINGS_SYNC_KEY, String(Date.now()));
+          }
+        } catch { /* ignore quota */ }
+
+        if (data.settings.theme) {
+          applyTheme(data.settings.theme);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load settings:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [applyTheme]);
+
+  useEffect(() => {
+    if (settings?.theme) {
+      applyTheme(settings.theme);
+    }
+    loadSettings();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync live across browser tabs & when returning to storefront tab
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === SETTINGS_CACHE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          setSettings(parsed);
+          if (parsed?.theme) applyTheme(parsed.theme);
+        } catch { /* ignore */ }
+      } else if (e.key === SETTINGS_SYNC_KEY) {
+        loadSettings();
+      }
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastFetchRef.current > 4000) {
+        loadSettings();
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [applyTheme, loadSettings]);
 
   const getSetting = useCallback((group, key, fallback = '') => {
     if (settings && settings[group] && settings[group][key] !== undefined && settings[group][key] !== null) {
@@ -111,15 +154,17 @@ export function ThemeProvider({ children }) {
     return fallback;
   }, [settings]);
 
-  const siteName = getSetting('general', 'site_name', 'KavyStore');
+  const reloadSettings = useCallback(() => loadSettings({ broadcast: true }), [loadSettings]);
+
+  const siteName = getSetting('general', 'site_name', 'KavyStore') || 'KavyStore';
   const siteSubtitle = getSetting('general', 'site_subtitle', 'Premium Clothing');
-  const currencySymbol = getSetting('general', 'currency_symbol', '₹');
+  const currencySymbol = getSetting('general', 'currency_symbol', '₹') || '₹';
 
   const value = {
     settings,
     loading,
     getSetting,
-    reloadSettings: loadSettings,
+    reloadSettings,
     siteName,
     siteSubtitle,
     currencySymbol,

@@ -7,17 +7,19 @@ import logoIcon from '../../Assets/logo-icon.png';
 import './Footer.css';
 
 export default function Footer() {
-  const { siteName, getSetting } = useTheme();
+  const { siteName, siteSubtitle, getSetting } = useTheme();
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('idle');
 
   const brandName = (siteName || 'KavyStore').trim();
+  const brandTagline = (siteSubtitle || 'Premium Clothing').trim();
   const contactPhone = getSetting('general', 'contact_phone', '+229 0129892228');
   const contactEmail = getSetting('general', 'contact_email', 'kavy6565@gmail.com');
   const storeAddress = getSetting('general', 'address', 'Surat, Gujarat — 395006');
   const instaUrl = getSetting('social', 'instagram_url', 'https://instagram.com/bykavy');
   const fbUrl = getSetting('social', 'facebook_url', 'https://facebook.com/bykavy');
+  const twitterUrl = getSetting('social', 'twitter_url', '');
   const ytUrl = getSetting('social', 'youtube_url', 'https://youtube.com/@bykavy');
   const pinUrl = getSetting('social', 'pinterest_url', 'https://pinterest.com/bykavy');
 
@@ -59,7 +61,7 @@ export default function Footer() {
               />
             </Link>
             <p className="footer-brand__tagline">
-              Fashion that speaks your style. Shop the latest trends from Surat, delivered across India.
+              {brandTagline}
             </p>
             <div className="footer-social">
               {instaUrl && (
@@ -75,6 +77,13 @@ export default function Footer() {
                 <a href={fbUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Facebook">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                  </svg>
+                </a>
+              )}
+              {twitterUrl && (
+                <a href={twitterUrl} target="_blank" rel="noopener noreferrer" className="footer-social__link" aria-label="Twitter / X">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                   </svg>
                 </a>
               )}
@@ -143,22 +152,28 @@ export default function Footer() {
           <div className="footer-col">
             <h4 className="footer-col__title">Contact Us</h4>
             <ul className="footer-links footer-links--contact">
-              <li>
-                <a href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`} className="footer-link">
-                  {contactPhone}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${contactEmail}`} className="footer-link">
-                  {contactEmail}
-                </a>
-              </li>
+              {contactPhone && (
+                <li>
+                  <a href={`tel:${contactPhone.replace(/[^+\d]/g, '')}`} className="footer-link">
+                    {contactPhone}
+                  </a>
+                </li>
+              )}
+              {contactEmail && (
+                <li>
+                  <a href={`mailto:${contactEmail}`} className="footer-link">
+                    {contactEmail}
+                  </a>
+                </li>
+              )}
               <li>
                 <span className="footer-link footer-link--static">Mon–Sat, 10AM–7PM IST</span>
               </li>
-              <li>
-                <span className="footer-link footer-link--static">{storeAddress}</span>
-              </li>
+              {storeAddress && (
+                <li>
+                  <span className="footer-link footer-link--static">{storeAddress}</span>
+                </li>
+              )}
             </ul>
           </div>
 

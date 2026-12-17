@@ -12,7 +12,7 @@ import './CustomerDashboard.css';
 
 export default function CustomerDashboard() {
   const { user, logout, loading, refetchUser } = useAuth();
-  const { getSetting } = useTheme();
+  const { siteName, siteSubtitle, getSetting } = useTheme();
   const { wishlist } = useWishlist();
   const navigate = useNavigate();
   const toast = useToast();
@@ -432,6 +432,9 @@ export default function CustomerDashboard() {
                       className="btn btn--outline btn--sm"
                       onClick={() => {
                         const ok = printOrderInvoice(selectedOrder, {
+                          siteName,
+                          siteSubtitle,
+                          storeAddress: getSetting('general', 'address', 'Surat, India'),
                           gstNumber: getSetting('general', 'gst_number', ''),
                           supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
                         });
@@ -526,6 +529,16 @@ export default function CustomerDashboard() {
                       <p>Shipping: {Number(selectedOrder.shipping_cost || 0) === 0 ? 'FREE' : formatPrice(selectedOrder.shipping_cost)}</p>
                       {Number(selectedOrder.discount || 0) > 0 && <p>Discount: -{formatPrice(selectedOrder.discount)}</p>}
                       <p className="order-total-highlight">Total: {formatPrice(selectedOrder.total || 0)}</p>
+                      {selectedOrder.cod_advance && (
+                        <>
+                          <p style={{ color: '#166534' }}>
+                            COD Advance Paid (UPI{selectedOrder.cod_advance.utr ? ` • ${selectedOrder.cod_advance.utr}` : ''}): -{formatPrice(selectedOrder.cod_advance.advance_paid)}
+                          </p>
+                          <p style={{ fontWeight: 700 }}>
+                            Cash on Delivery Due: {formatPrice(selectedOrder.cod_advance.cod_balance)}
+                          </p>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

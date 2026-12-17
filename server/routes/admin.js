@@ -3,6 +3,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
 import { invalidateCache } from '../utils/cache.js';
 import { sendOrderStatusEmail } from '../services/email.js';
+import { attachCodAdvanceDetails } from '../utils/codAdvance.js';
 
 const router = Router();
 
@@ -272,7 +273,8 @@ router.get('/orders', async (req, res) => {
 
     if (error) throw error;
 
-    res.json({ orders: orders || [] });
+    const enrichedOrders = await attachCodAdvanceDetails(orders || []);
+    res.json({ orders: enrichedOrders });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch orders' });
   }
@@ -293,7 +295,8 @@ router.get('/orders/:id', async (req, res) => {
       .select('*')
       .eq('order_id', order.id);
 
-    res.json({ order: { ...order, items: items || [] } });
+    const enrichedOrder = await attachCodAdvanceDetails(order);
+    res.json({ order: { ...enrichedOrder, items: items || [] } });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch order details' });
   }
@@ -435,13 +438,22 @@ router.get('/settings', async (req, res) => {
 router.post('/settings', async (req, res) => {
   try {
     const { settings } = req.body; // array of { key, value, group_name }
+    if (!Array.isArray(settings) || settings.length === 0) {
+      return res.status(400).json({ error: 'Settings array is required' });
+    }
 
-    // Upsert settings one by one (Supabase upsert)
-    const rows = settings.map(s => ({
-      key: s.key,
-      value: s.value || '',
-      group_name: s.group_name || 'general',
-    }));
+    // Upsert settings in Supabase
+    const rows = settings
+      .filter((s) => s && typeof s.key === 'string' && s.key.trim())
+      .map((s) => ({
+        key: s.key.trim(),
+        value: s.value !== undefined && s.value !== null ? String(s.value) : '',
+        group_name: s.group_name || 'general',
+      }));
+
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'No valid settings provided' });
+    }
 
     const { error } = await supabase
       .from('settings')
@@ -450,8 +462,9 @@ router.post('/settings', async (req, res) => {
     if (error) throw error;
 
     invalidateCache('settings:');
-    res.json({ message: 'Settings saved successfully' });
+    res.json({ message: 'Settings saved successfully', settings: rows });
   } catch (err) {
+    console.error('[Admin] Save settings error:', err.message);
     res.status(500).json({ error: 'Failed to save settings' });
   }
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../components/Toast/Toast';
 import { api } from '../../utils/api';
@@ -13,7 +13,7 @@ const PRESETS = {
 };
 
 export default function AdminTheme() {
-  const { getSetting } = useTheme();
+  const { settings, getSetting, reloadSettings } = useTheme();
   const toast = useToast();
   const [activePreset, setActivePreset] = useState(getSetting('theme', 'theme_preset', 'black-white'));
   const [tokens, setTokens] = useState({
@@ -28,6 +28,21 @@ export default function AdminTheme() {
     color_surface_hover: getSetting('theme', 'color_surface_hover', '#EBE2D2'),
   });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setActivePreset(getSetting('theme', 'theme_preset', 'black-white'));
+    setTokens({
+      color_primary: getSetting('theme', 'color_primary', '#000000'),
+      color_secondary: getSetting('theme', 'color_secondary', '#4A4A4A'),
+      color_accent: getSetting('theme', 'color_accent', '#000000'),
+      color_button: getSetting('theme', 'color_button', '#000000'),
+      color_text: getSetting('theme', 'color_text', '#111111'),
+      color_background: getSetting('theme', 'color_background', '#FAF5E8'),
+      color_border: getSetting('theme', 'color_border', '#E5DEC9'),
+      color_surface: getSetting('theme', 'color_surface', '#F3ECE0'),
+      color_surface_hover: getSetting('theme', 'color_surface_hover', '#EBE2D2'),
+    });
+  }, [settings, getSetting]);
 
   const applyLive = (t) => {
     const r = document.documentElement;
@@ -64,6 +79,7 @@ export default function AdminTheme() {
         ...Object.entries(tokens).map(([k, v]) => ({ key: k, value: v, group_name: 'theme' })),
       ];
       await api.post('/admin/settings', { settings: payload });
+      await reloadSettings();
       toast.success('Theme published');
     } catch (err) {
       toast.error('Failed to save');

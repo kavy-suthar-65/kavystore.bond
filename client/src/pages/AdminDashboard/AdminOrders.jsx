@@ -58,7 +58,7 @@ export default function AdminOrders() {
   const [editNotes, setEditNotes] = useState('');
 
   const toast = useToast();
-  const { getSetting } = useTheme();
+  const { siteName, siteSubtitle, getSetting } = useTheme();
 
   useEffect(() => {
     loadOrders();
@@ -167,6 +167,9 @@ export default function AdminOrders() {
   // Ultra-Detailed Printable Invoice Generator
   const handlePrintUltraInvoice = (ord) => {
     const ok = printOrderInvoice(ord, {
+      siteName,
+      siteSubtitle,
+      storeAddress: getSetting('general', 'address', 'Surat, India'),
       gstNumber: getSetting('general', 'gst_number', ''),
       supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
     });
@@ -279,8 +282,15 @@ export default function AdminOrders() {
                     <td><strong>{formatPrice(ord.total || 0)}</strong></td>
                     <td>
                       <span className="badge badge--new">
-                        {paymentMethod}
+                        {ord.cod_advance ? `COD (₹${ord.cod_advance.advance_paid} ADV)` : paymentMethod}
                       </span>
+                      {ord.cod_advance?.utr && (
+                        <div>
+                          <small className="text-secondary" style={{ fontSize: '11px' }}>
+                            UTR: {ord.cod_advance.utr}
+                          </small>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <code>{ord.courier_tracking || 'No Tracking'}</code>
@@ -535,6 +545,18 @@ export default function AdminOrders() {
                     <span>Grand Total:</span>
                     <span>{formatPrice(selectedOrder.total || 0)}</span>
                   </div>
+                  {selectedOrder.cod_advance && (
+                    <>
+                      <div className="financial-row text-success" style={{ marginTop: '6px' }}>
+                        <span>COD Advance Paid (UPI • UTR: {selectedOrder.cod_advance.utr || '—'}):</span>
+                        <span>-{formatPrice(selectedOrder.cod_advance.advance_paid || 0)}</span>
+                      </div>
+                      <div className="financial-row" style={{ fontWeight: 700, color: '#b45309' }}>
+                        <span>Collect Cash on Delivery:</span>
+                        <span>{formatPrice(selectedOrder.cod_advance.cod_balance ?? 0)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Footer Buttons */}

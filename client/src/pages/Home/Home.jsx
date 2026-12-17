@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../utils/api';
+import { useTheme } from '../../context/ThemeContext';
 import { usePageMeta } from '../../utils/seo';
 import { useReveal } from '../../hooks/useHooks';
 import ProductCard from '../../components/ProductCard/ProductCard';
@@ -250,9 +251,13 @@ function SaleBannerSlider() {
 }
 
 export default function Home() {
+  const { siteName, siteSubtitle } = useTheme();
+  const brandName = (siteName || 'KavyStore').trim();
+  const brandTagline = (siteSubtitle || 'Premium Clothing').trim();
+
   usePageMeta({
-    title: 'KavyStore — ELEVATE YOUR EVERYDAY',
-    description: 'KavyStore — Premium clothing for the modern individual. Shop the latest collections.',
+    title: `${brandName} — ${brandTagline}`,
+    description: `${brandName} — ${brandTagline}. Shop the latest collections.`,
   });
   const initialCache = readHomeCache();
   const [featuredProducts, setFeaturedProducts] = useState(() => initialCache?.featured || []);
@@ -339,7 +344,7 @@ export default function Home() {
 
         <div className="hero-banner__bottom-wrap container">
           <div className="hero-banner__meta animate-fade-up">
-            <span className="hero-banner__tagline">KAVYSTORE — SUMMER 2026</span>
+            <span className="hero-banner__tagline">{brandName.toUpperCase()} — {brandTagline.toUpperCase()}</span>
             <h1 className="hero-banner__title">Redefining Minimal Elegance</h1>
           </div>
 

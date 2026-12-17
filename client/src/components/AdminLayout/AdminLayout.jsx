@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../components/Toast/Toast';
 import siteLogoWhite from '../../Assets/logo-white.png';
 import logoIcon from '../../Assets/logo-icon.png';
@@ -213,15 +214,20 @@ function SearchBar() {
 
 export default function AdminLayout() {
   const { user, isAdmin, logout } = useAuth();
+  const { siteName, getSetting } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  const brandName = (siteName || 'KavyStore').trim();
+  const maintenanceRaw = getSetting('general', 'maintenance_mode', '0');
+  const maintenanceActive = maintenanceRaw === '1' || maintenanceRaw === 'true' || maintenanceRaw === true;
+
   useEffect(() => {
-    document.title = 'KavyStore — Admin Panel';
-  }, [location.pathname]);
+    document.title = `${brandName} — Admin Panel`;
+  }, [location.pathname, brandName]);
 
   if (!user || !isAdmin) {
     return (
@@ -259,10 +265,10 @@ export default function AdminLayout() {
         <div className="shopify-sidebar__header">
           <Link to="/kavy-admin-x7" className="shopify-store-btn" onClick={() => setMobileOpen(false)}>
             <div className="shopify-store-btn__icon">
-              <img src={logoIcon} alt="KavyStore" />
+              <img src={logoIcon} alt={brandName} />
             </div>
             <div className="shopify-store-btn__info">
-              <span className="shopify-store-btn__name">KavyStore</span>
+              <span className="shopify-store-btn__name">{brandName}</span>
               <span className="shopify-store-btn__sub">Admin Panel</span>
             </div>
             <svg className="shopify-store-btn__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -332,6 +338,29 @@ export default function AdminLayout() {
           </div>
 
           <div className="shopify-topbar__actions">
+            {maintenanceActive && (
+              <Link
+                to="/kavy-admin-x7/settings"
+                title="Storefront is paused in Maintenance Mode — click to manage"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 10px',
+                  borderRadius: '999px',
+                  background: '#fef3c7',
+                  color: '#92400e',
+                  border: '1px solid #f59e0b',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#d97706' }} />
+                <span>Maintenance ON</span>
+              </Link>
+            )}
             {/* Notifications -> Orders */}
             <button className="shopify-topbar__icon-btn" title="View Orders" onClick={() => navigate('/kavy-admin-x7/orders')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

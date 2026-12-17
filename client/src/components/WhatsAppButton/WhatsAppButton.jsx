@@ -1,26 +1,151 @@
+import { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../../context/ThemeContext';
+import whatsappIcon from '../../Assets/whatsapp-icon.png';
 import './WhatsAppButton.css';
 
+const QUICK_TOPICS = [
+  { label: '📦 Order & Tracking', text: 'Hi! I need help tracking my order.' },
+  { label: '👕 Size & Fit Advice', text: 'Hi! Can you help me choose the right size?' },
+  { label: '✨ Product Inquiry', text: 'Hi! I have a question about a product on your store.' },
+];
+
 export default function WhatsAppButton() {
-  const { getSetting } = useTheme();
+  const { siteName, getSetting } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [customMsg, setCustomMsg] = useState('');
+  const wrapRef = useRef(null);
+
   const number = getSetting('general', 'whatsapp_number', '');
+  const cleanNumber = String(number || '').replace(/[^0-9]/g, '');
+  const brandName = (siteName || 'KavyStore').trim();
 
-  if (!number) return null;
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleClickOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
 
-  const cleanNumber = number.replace(/[^0-9]/g, '');
-  const url = `https://wa.me/${cleanNumber}`;
+  if (!cleanNumber) return null;
+
+  const buildWaUrl = (text) => {
+    const base = `https://wa.me/${cleanNumber}`;
+    if (!text || !text.trim()) return base;
+    return `${base}?text=${encodeURIComponent(text.trim())}`;
+  };
+
+  const handleSendCustom = (e) => {
+    e.preventDefault();
+    const url = buildWaUrl(customMsg || `Hi ${brandName}! I would like to connect.`);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setCustomMsg('');
+    setOpen(false);
+  };
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="whatsapp-btn"
-      aria-label="Chat on WhatsApp"
-    >
-      <svg viewBox="0 0 32 32" width="28" height="28" fill="#FFFFFF">
-        <path d="M16.004 0h-.008C7.174 0 0 7.176 0 16c0 3.5 1.132 6.744 3.054 9.378L1.054 31.25l6.112-1.978A15.907 15.907 0 0016.004 32C24.826 32 32 24.822 32 16S24.826 0 16.004 0zm9.34 22.608c-.39 1.096-1.932 2.006-3.158 2.27-.836.18-1.93.322-5.622-1.206-4.724-1.956-7.762-6.77-7.994-7.082-.224-.312-1.872-2.496-1.872-4.762 0-2.264 1.188-3.376 1.61-3.842.422-.466.92-.582 1.224-.582.304 0 .606.002.87.016.28.012.654-.106.892.68.238.784.81 2.716.88 2.916.07.2.116.434.024.7-.09.266-.134.43-.266.662-.132.232-.28.518-.398.694-.132.196-.27.408-.116.632.154.224.684 1.13 1.47 1.83.996.894 1.864 1.19 2.176 1.308.232.088.492.066.662-.14.216-.264.486-.686.76-1.11.196-.304.444-.34.752-.232.31.106 1.972.93 2.312 1.1.34.17.566.256.648.398.082.142.082.82-.308 1.916z" />
-      </svg>
-    </a>
+    <div ref={wrapRef} className={`wa-widget ${open ? 'wa-widget--open' : ''}`}>
+      {/* Animated Mini Concierge Chat Popover */}
+      <div className="wa-card" role="dialog" aria-label={`Chat with ${brandName} on WhatsApp`} aria-hidden={!open}>
+        <div className="wa-card__header">
+          <div className="wa-card__avatar">
+            <img src={whatsappIcon} alt="" className="wa-card__avatar-img" aria-hidden="true" />
+            <span className="wa-card__online-dot" />
+          </div>
+          <div className="wa-card__meta">
+            <div className="wa-card__title">{brandName} Concierge</div>
+            <div className="wa-card__status">Typically replies in minutes</div>
+          </div>
+          <button
+            type="button"
+            className="wa-card__close"
+            onClick={() => setOpen(false)}
+            aria-label="Close WhatsApp chat"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="wa-card__body">
+          <div className="wa-bubble">
+            Hi there! 👋 How can we help you today? Pick a quick topic or send a message below.
+          </div>
+
+          <div className="wa-quick-list">
+            {QUICK_TOPICS.map((topic) => (
+              <a
+                key={topic.label}
+                href={buildWaUrl(`${topic.text}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wa-quick-chip"
+                onClick={() => setOpen(false)}
+              >
+                <span>{topic.label}</span>
+                <span className="wa-quick-chip__arrow">→</span>
+              </a>
+            ))}
+          </div>
+
+          <form className="wa-card__form" onSubmit={handleSendCustom}>
+            <input
+              type="text"
+              className="wa-card__input"
+              placeholder="Write your message..."
+              value={customMsg}
+              onChange={(e) => setCustomMsg(e.target.value)}
+            />
+            <button type="submit" className="wa-card__send" aria-label="Send on WhatsApp">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Floating Animated Launcher */}
+      <button
+        type="button"
+        className="whatsapp-btn"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label="Chat on WhatsApp"
+        aria-expanded={open}
+      >
+        <span className="whatsapp-btn__label">Chat with us</span>
+
+        <span className="whatsapp-btn__icon-wrap">
+          <span className="whatsapp-btn__ring whatsapp-btn__ring--1" aria-hidden="true" />
+          <span className="whatsapp-btn__ring whatsapp-btn__ring--2" aria-hidden="true" />
+
+          {open ? (
+            <span className="whatsapp-btn__close-orb">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </span>
+          ) : (
+            <img
+              src={whatsappIcon}
+              alt="WhatsApp"
+              className="whatsapp-btn__photo"
+            />
+          )}
+          {!open && <span className="whatsapp-btn__status-dot" aria-hidden="true" />}
+        </span>
+      </button>
+    </div>
   );
 }

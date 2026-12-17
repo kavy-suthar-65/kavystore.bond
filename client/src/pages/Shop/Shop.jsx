@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
+import { useTheme } from '../../context/ThemeContext';
 import { usePageMeta } from '../../utils/seo';
 import ProductCard from '../../components/ProductCard/ProductCard';
 import FilterPanel, { FILTER_COLORS } from '../../components/FilterPanel/FilterPanel';
@@ -240,16 +241,19 @@ export default function Shop() {
     : matchedCategory?.description ||
       'Modern silhouettes crafted for everyday wear — explore elevated essentials, outerwear, and seasonal drops.';
 
+  const { siteName } = useTheme();
+  const brandName = (siteName || 'KavyStore').trim();
+
   const kickerText = sale === 'true'
     ? 'SEASONAL MARKDOWNS'
     : category
     ? 'CATEGORY EDIT'
     : collection
     ? 'CURATED COLLECTION'
-    : 'KAVYSTORE CATALOG';
+    : `${brandName.toUpperCase()} CATALOG`;
 
   usePageMeta({
-    title: `${pageTitle} — KavyStore`,
+    title: `${pageTitle} — ${brandName}`,
     description: pageSubtitle,
   });
 
@@ -625,7 +629,7 @@ export default function Shop() {
               </div>
               <h2 className="shop-empty-card__title">No matching pieces found</h2>
               <p className="shop-empty-card__desc">
-                Try clearing a few filters or searching a broader term to explore more of KavyStore.
+                Try clearing a few filters or searching a broader term to explore more of {brandName}.
               </p>
               <div className="shop-empty-card__actions">
                 {hasFilters && (

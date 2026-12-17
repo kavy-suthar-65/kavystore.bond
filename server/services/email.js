@@ -394,13 +394,22 @@ export async function sendPasswordResetEmail({ to, resetUrl }) {
 /**
  * Send Order Confirmation Email
  */
-export async function sendOrderConfirmationEmail({ to, orderNumber, customerName, total, items = [], paymentMethod = 'cod' }) {
+export async function sendOrderConfirmationEmail({ to, orderNumber, customerName, total, items = [], paymentMethod = 'cod', codAdvance = null }) {
   const rows = items
     .map(
       (i) =>
         `<tr><td style="padding:8px 0;border-bottom:1px solid #eee;">${i.title}${i.variant_info ? ` (${i.variant_info})` : ''} × ${i.quantity}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;">₹${Number(i.total || i.price * i.quantity).toLocaleString('en-IN')}</td></tr>`
     )
     .join('');
+
+  const codAdvanceHtml = codAdvance
+    ? `
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 13px; color: #166534;">
+        <div><strong>COD Advance Paid (UPI):</strong> ₹${Number(codAdvance.advanceAmount || 0).toLocaleString('en-IN')} (UTR: ${codAdvance.utr || '—'})</div>
+        <div style="margin-top: 4px;"><strong>Balance Payable on Delivery (Cash):</strong> ₹${Number(codAdvance.remainingCodAmount || 0).toLocaleString('en-IN')}</div>
+      </div>
+    `
+    : '';
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
@@ -417,6 +426,7 @@ export async function sendOrderConfirmationEmail({ to, orderNumber, customerName
             <td style="padding: 12px 0; font-weight: 700; text-align: right;">₹${Number(total || 0).toLocaleString('en-IN')}</td>
           </tr>
         </table>
+        ${codAdvanceHtml}
         <p style="font-size: 13px; color: #64748b;">We will notify you once your order is packed and dispatched.</p>
       </div>
     </div>

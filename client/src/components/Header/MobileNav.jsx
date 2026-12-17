@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import siteLogo from '../../Assets/logo.png';
 import './MobileNav.css';
 
@@ -8,6 +9,8 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
   const location = useLocation();
   const drawerRef = useRef(null);
   const { user, isAuthenticated } = useAuth();
+  const { siteName } = useTheme();
+  const brandName = (siteName || 'KavyStore').trim();
 
   const accountLink = isAuthenticated
     ? (user?.role === 'admin' ? '/kavy-admin-x7' : '/account')
@@ -50,8 +53,8 @@ export default function MobileNav({ isOpen, onClose, navLinks }) {
       >
         {/* Close Button */}
         <div className="mobile-nav__header">
-          <Link to="/" className="mobile-nav__logo" onClick={onClose}>
-            <img src={siteLogo} alt="KavyStore" className="mobile-logo-img" />
+          <Link to="/" className="mobile-nav__logo" onClick={onClose} aria-label={brandName}>
+            <img src={siteLogo} alt={brandName} className="mobile-logo-img" />
           </Link>
           <button
             className="mobile-nav__close"

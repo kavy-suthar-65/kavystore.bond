@@ -1,9 +1,20 @@
 import { Router } from 'express';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import { supabase } from '../config/supabase.js';
 import { sendOrderConfirmationEmail } from '../services/email.js';
+import { invalidateCache } from '../utils/cache.js';
+import {
+  buildUpiPaymentUri,
+  computeCodAdvanceBreakdown,
+  expireCodOrderIfTimedOut,
+  getCodPaymentExpiry,
+  getDbNowMs,
+  restoreOrderStock,
+} from '../utils/codAdvance.js';
 
 const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET;
 
 async function getPaymentSettings() {
   const { data } = await supabase
@@ -42,12 +53,60 @@ router.post('/process', async (req, res) => {
       if (cfg.cod_enabled === '0') {
         return res.status(400).json({ error: 'Cash on Delivery is currently disabled' });
       }
+
+      const codAdvance = computeCodAdvanceBreakdown(order.total, cfg);
+      if (codAdvance.enabled) {
+        if (await expireCodOrderIfTimedOut(order)) {
+          return res.status(400).json({
+            error: 'Payment session expired after 10 minutes. Please place a new order.',
+          });
+        }
+        if (order.status === 'cancelled') {
+          return res.status(400).json({ error: 'This order was cancelled. Please place a new order.' });
+        }
+
+        const upiId = String(cfg.cod_upi_id || '').trim();
+        const qrUrl = String(cfg.cod_upi_qr_url || '').trim();
+        const upiName = String(cfg.cod_upi_name || 'KavyStore').trim();
+
+        if (!upiId && !qrUrl) {
+          return res.status(400).json({
+            error: 'Store UPI ID / QR Code is not configured yet in Admin → Payments.',
+          });
+        }
+
+        const upiUri = buildUpiPaymentUri({
+          upiId,
+          upiName,
+          amount: codAdvance.advanceAmount,
+          orderNumber: order.order_number,
+        });
+        const nowMs = await getDbNowMs();
+        const expiry = getCodPaymentExpiry(order, nowMs);
+
+        return res.json({
+          success: true,
+          gateway: 'cod',
+          codAdvance: true,
+          orderNumber: order.order_number,
+          advanceAmount: codAdvance.advanceAmount,
+          remainingCodAmount: codAdvance.remainingCodAmount,
+          totalAmount: Number(order.total),
+          upiId,
+          upiName,
+          qrUrl,
+          upiUri,
+          expiresAt: expiry.expiresAt,
+          expiresInSeconds: expiry.expiresInSeconds,
+        });
+      }
+
       await supabase
         .from('orders')
         .update({ payment_status: 'pending', status: 'confirmed', updated_at: new Date().toISOString() })
         .eq('id', order.id);
 
-      return res.json({ success: true, gateway: 'cod', message: 'Cash on delivery order confirmed', orderNumber });
+      return res.json({ success: true, gateway: 'cod', codAdvance: false, message: 'Cash on delivery order confirmed', orderNumber });
     }
 
     if (gateway === 'razorpay') {
@@ -291,6 +350,125 @@ router.post('/verify', async (req, res) => {
         return res.status(400).json({ error: 'Payment not completed with Cashfree' });
       }
       verifiedPaymentId = cfData.cf_order_id || order.order_number;
+    } else if (activeGateway === 'cod_upi_advance') {
+      const cleanUtr = String(req.body.utr || paymentId || '')
+        .trim()
+        .replace(/\s+/g, '')
+        .toUpperCase();
+
+      if (!/^[A-Z0-9]{8,30}$/.test(cleanUtr)) {
+        return res.status(400).json({
+          error: 'Please enter a valid 8 to 30 character UPI Reference / UTR Number from your UPI payment receipt.',
+        });
+      }
+
+      const codAdvance = computeCodAdvanceBreakdown(order.total, cfg);
+      if (!codAdvance.enabled) {
+        return res.status(400).json({ error: 'COD advance payment is not active for this order.' });
+      }
+
+      if (await expireCodOrderIfTimedOut(order)) {
+        return res.status(400).json({
+          error: 'Payment window expired after 10 minutes and this order was auto-closed. Please place a new order.',
+        });
+      }
+      if (order.status === 'cancelled') {
+        return res.status(400).json({
+          error: 'This order was cancelled. Please place a new order.',
+        });
+      }
+
+      // Prevent reusing the same UTR across different orders
+      const { data: duplicateUtr } = await supabase
+        .from('payments')
+        .select('id, order_id')
+        .eq('gateway', 'cod_upi_advance')
+        .eq('gateway_payment_id', cleanUtr)
+        .neq('order_id', order.id)
+        .limit(1);
+
+      if (duplicateUtr && duplicateUtr.length > 0) {
+        return res.status(400).json({
+          error: 'This UPI Reference / UTR Number has already been used for another order.',
+        });
+      }
+
+      // Idempotent guard if already submitted for this order
+      const { data: existingAdv } = await supabase
+        .from('payments')
+        .select('id')
+        .eq('order_id', order.id)
+        .eq('gateway', 'cod_upi_advance')
+        .limit(1);
+
+      if (existingAdv && existingAdv.length > 0) {
+        return res.json({
+          success: true,
+          message: 'COD advance payment already verified and order confirmed.',
+          advanceAmount: codAdvance.advanceAmount,
+          remainingCodAmount: codAdvance.remainingCodAmount,
+          utr: cleanUtr,
+        });
+      }
+
+      const advNote = `[COD Advance ₹${codAdvance.advanceAmount} Paid via UPI | UTR: ${cleanUtr} | Cash on Delivery Due: ₹${codAdvance.remainingCodAmount}]`;
+      const updatedNotes = [order.notes, advNote].filter(Boolean).join('\n');
+      const finalPaymentStatus = codAdvance.remainingCodAmount === 0 ? 'paid' : 'pending';
+
+      await supabase
+        .from('orders')
+        .update({
+          payment_status: finalPaymentStatus,
+          status: 'confirmed',
+          payment_id: cleanUtr,
+          notes: updatedNotes,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', order.id);
+
+      await supabase.from('payments').insert({
+        order_id: order.id,
+        gateway: 'cod_upi_advance',
+        gateway_order_id: order.order_number,
+        gateway_payment_id: cleanUtr,
+        amount: codAdvance.advanceAmount,
+        status: 'paid',
+        raw_response: JSON.stringify({
+          type: 'cod_advance',
+          advance_amount: codAdvance.advanceAmount,
+          cod_balance: codAdvance.remainingCodAmount,
+          utr: cleanUtr,
+          upi_id: String(cfg.cod_upi_id || '').trim(),
+          submitted_at: new Date().toISOString(),
+        }),
+      });
+
+      const { data: items } = await supabase
+        .from('order_items')
+        .select('title, price, quantity, total, variant_info')
+        .eq('order_id', order.id);
+
+      sendOrderConfirmationEmail({
+        to: order.shipping_email,
+        orderNumber: order.order_number,
+        customerName: order.shipping_name,
+        total: order.total,
+        items: items || [],
+        paymentMethod: 'cod',
+        codAdvance: {
+          advanceAmount: codAdvance.advanceAmount,
+          remainingCodAmount: codAdvance.remainingCodAmount,
+          utr: cleanUtr,
+        },
+      }).catch(() => {});
+
+      return res.json({
+        success: true,
+        message: `₹${codAdvance.advanceAmount} COD advance recorded & order confirmed!`,
+        advanceAmount: codAdvance.advanceAmount,
+        remainingCodAmount: codAdvance.remainingCodAmount,
+        utr: cleanUtr,
+      });
     } else {
       return res.status(400).json({ error: 'Unsupported gateway verification' });
     }
@@ -332,6 +510,91 @@ router.post('/verify', async (req, res) => {
   } catch (err) {
     console.error('[Payments] Verify error:', err.message);
     res.status(500).json({ error: 'Payment verification failed' });
+  }
+});
+
+// POST /api/payments/cod-cancel — Cancel an unpaid draft COD order if user aborts the ₹199 UPI modal
+router.post('/cod-cancel', async (req, res) => {
+  try {
+    const { orderNumber, accessToken } = req.body;
+    if (!orderNumber) {
+      return res.status(400).json({ error: 'Order number is required' });
+    }
+
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('order_number', orderNumber)
+      .single();
+
+    if (error || !order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    let authorized = false;
+    if (accessToken && JWT_SECRET) {
+      try {
+        const decoded = jwt.verify(String(accessToken), JWT_SECRET);
+        if (decoded.scope === 'order_receipt' && decoded.orderNumber === order.order_number) {
+          authorized = true;
+        }
+      } catch { /* ignore */ }
+    }
+
+    const authHeader = req.headers['authorization'];
+    const userToken = (authHeader && authHeader.split(' ')[1]) || req.cookies?.token;
+    if (!authorized && userToken && JWT_SECRET) {
+      try {
+        const decoded = jwt.verify(userToken, JWT_SECRET);
+        if (decoded.role === 'admin' || decoded.id === order.user_id) {
+          authorized = true;
+        }
+      } catch { /* ignore */ }
+    }
+
+    if (!authorized) {
+      return res.status(403).json({ error: 'Not authorized to cancel this unpaid order' });
+    }
+
+    if (order.payment_method !== 'cod' || order.status !== 'pending' || order.payment_status !== 'pending') {
+      return res.json({ success: true, skipped: true });
+    }
+
+    const { data: existingAdv } = await supabase
+      .from('payments')
+      .select('id')
+      .eq('order_id', order.id)
+      .eq('gateway', 'cod_upi_advance')
+      .limit(1);
+
+    if (existingAdv && existingAdv.length > 0) {
+      return res.status(400).json({ error: 'Advance payment already submitted for this order' });
+    }
+
+    const reasonLabel = req.body?.reason === 'expired'
+      ? '[Auto-Closed: ₹199 COD advance payment expired after 10 minutes]'
+      : '[Cancelled: Customer closed ₹199 COD advance payment]';
+
+    const updatedNotes = [order.notes, reasonLabel]
+      .filter(Boolean)
+      .join('\n');
+
+    await supabase
+      .from('orders')
+      .update({
+        status: 'cancelled',
+        notes: updatedNotes,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', order.id);
+
+    await restoreOrderStock(order.id);
+    invalidateCache('products:');
+
+    return res.json({ success: true, message: 'Unpaid COD draft cancelled and stock restored' });
+  } catch (err) {
+    console.error('[Payments] COD cancel error:', err.message);
+    res.status(500).json({ error: 'Failed to cancel unpaid COD order' });
   }
 });
 

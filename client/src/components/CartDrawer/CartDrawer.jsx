@@ -11,9 +11,12 @@ export default function CartDrawer() {
   const drawerRef = useRef(null);
   const navigate = useNavigate();
 
-  const freeShippingThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999')) || 1999;
+  const rawThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999'));
+  const freeShippingThreshold = Number.isFinite(rawThreshold) ? rawThreshold : 1999;
   const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
-  const shippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
+  const shippingProgress = freeShippingThreshold <= 0
+    ? 100
+    : Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
 
   // Close on escape
   useEffect(() => {

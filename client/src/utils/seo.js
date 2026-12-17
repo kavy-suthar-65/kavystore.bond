@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 const SITE_URL = 'https://bykavy.bond';
 
@@ -14,14 +15,20 @@ function setMetaTag(attrName, attrVal, content) {
 }
 
 export function usePageMeta({ title, description, jsonLd }) {
+  const { siteName } = useTheme();
+  const brand = (siteName || 'KavyStore').trim();
+
   useEffect(() => {
-    const resolvedTitle = title
-      ? (title.includes('KavyStore') ? title : `${title} — KavyStore`)
-      : '';
+    const cleanTitle = title ? title.replace(/\s*—\s*KavyStore$/i, '') : '';
+    const resolvedTitle = cleanTitle
+      ? (cleanTitle.includes(brand) ? cleanTitle : `${cleanTitle} — ${brand}`)
+      : brand;
     if (resolvedTitle) {
       document.title = resolvedTitle;
       setMetaTag('property', 'og:title', resolvedTitle);
     }
+    setMetaTag('property', 'og:site_name', brand);
+    setMetaTag('name', 'application-name', brand);
     if (description) {
       setMetaTag('name', 'description', description);
       setMetaTag('property', 'og:description', description);
@@ -50,5 +57,5 @@ export function usePageMeta({ title, description, jsonLd }) {
         scriptEl.parentNode.removeChild(scriptEl);
       }
     };
-  }, [title, description, jsonLd]);
+  }, [title, description, jsonLd, brand]);
 }

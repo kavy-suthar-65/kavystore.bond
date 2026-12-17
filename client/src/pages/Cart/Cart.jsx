@@ -11,11 +11,13 @@ export default function Cart() {
 
   usePageMeta({ title: 'Shopping Cart — KavyStore' });
 
-  const freeThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999')) || 1999;
-  const defaultShipping = parseFloat(getSetting('shipping', 'default_shipping_cost', '99')) || 99;
+  const rawThreshold = parseFloat(getSetting('shipping', 'free_shipping_threshold', '1999'));
+  const rawDefaultShipping = parseFloat(getSetting('shipping', 'default_shipping_cost', '99'));
+  const freeThreshold = Number.isFinite(rawThreshold) ? rawThreshold : 1999;
+  const defaultShipping = Number.isFinite(rawDefaultShipping) ? rawDefaultShipping : 99;
   const remaining = Math.max(0, freeThreshold - subtotal);
   const shippingCost = subtotal >= freeThreshold ? 0 : defaultShipping;
-  const progress = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
+  const progress = freeThreshold <= 0 ? 100 : Math.min(100, Math.round((subtotal / freeThreshold) * 100));
 
   return (
     <div className="container" style={{ padding: '40px 20px 72px', minHeight: '65vh' }}>

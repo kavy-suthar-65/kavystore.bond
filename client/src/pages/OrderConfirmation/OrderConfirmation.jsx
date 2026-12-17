@@ -10,7 +10,7 @@ import './OrderConfirmation.css';
 export default function OrderConfirmation() {
   const { orderNumber } = useParams();
   const [searchParams] = useSearchParams();
-  const { getSetting } = useTheme();
+  const { siteName, siteSubtitle, getSetting } = useTheme();
   const toast = useToast();
 
   const [order, setOrder] = useState(null);
@@ -77,6 +77,9 @@ export default function OrderConfirmation() {
 
   const handlePrint = () => {
     const ok = printOrderInvoice(order, {
+      siteName,
+      siteSubtitle,
+      storeAddress: getSetting('general', 'address', 'Surat, India'),
       gstNumber: getSetting('general', 'gst_number', ''),
       supportEmail: getSetting('general', 'contact_email', 'kavy6565@gmail.com'),
     });
@@ -113,6 +116,20 @@ export default function OrderConfirmation() {
             <strong style={{ display: 'block', marginBottom: '4px' }}>Payment Details</strong>
             <span>Method: <strong>{String(order.payment_method || 'COD').toUpperCase()}</strong></span><br />
             <span>Status: <strong>{String(order.payment_status || 'PENDING').toUpperCase()}</strong></span>
+            {order.cod_advance && (
+              <>
+                <br />
+                <span style={{ color: '#166534' }}>
+                  COD Advance Paid (UPI): <strong>{formatPrice(order.cod_advance.advance_paid)}</strong>
+                </span>
+                {order.cod_advance.utr && (
+                  <>
+                    <br />
+                    <span style={{ fontSize: '12px', color: '#475569' }}>UTR: {order.cod_advance.utr}</span>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -169,6 +186,19 @@ export default function OrderConfirmation() {
           <span>Total Amount</span>
           <span>{formatPrice(order.total !== undefined ? order.total : (order.subtotal || 0))}</span>
         </div>
+
+        {order.cod_advance && (
+          <div style={{ textAlign: 'left', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px', fontSize: '13.5px', color: '#166534', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>COD Advance Paid via UPI {order.cod_advance.utr ? `(UTR: ${order.cod_advance.utr})` : ''}</span>
+              <strong>-{formatPrice(order.cod_advance.advance_paid)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14.5px', fontWeight: 700, paddingTop: '4px', borderTop: '1px dashed #bbf7d0' }}>
+              <span>Balance Payable on Delivery (Cash)</span>
+              <span>{formatPrice(order.cod_advance.cod_balance)}</span>
+            </div>
+          </div>
+        )}
 
         <div className="confirmation-actions">
           <button type="button" onClick={handlePrint} className="btn btn--outline">
