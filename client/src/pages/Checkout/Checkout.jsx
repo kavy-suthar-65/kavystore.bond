@@ -8,6 +8,38 @@ import { useToast } from '../../components/Toast/Toast';
 import { api, formatPrice, getImageUrl } from '../../utils/api';
 import './Checkout.css';
 
+const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
 function loadScript(src) {
   return new Promise((resolve) => {
     if (document.querySelector(`script[src="${src}"]`)) {
@@ -31,9 +63,9 @@ export default function Checkout() {
 
   const ALL_PAYMENTS = useMemo(() => [
     { id: 'cod', name: 'Cash on Delivery (COD)', desc: 'Pay with cash upon delivery' },
-    { id: 'razorpay', name: 'Razorpay', desc: 'UPI, Cards, Netbanking, Wallets' },
-    { id: 'cashfree', name: 'Cashfree Payments', desc: 'Pay via Cashfree PG Gateway' },
-    { id: 'phonepe', name: 'PhonePe', desc: 'Pay instantly via PhonePe UPI' },
+    { id: 'razorpay', name: 'Full Online Payment', desc: 'Instant confirmation via PhonePe, GPay, Paytm, or Cards.', badge: 'UPI / Cards / NetBanking' },
+    { id: 'cashfree', name: 'Cashfree Payments', desc: 'Pay via Cashfree PG Gateway', badge: 'UPI / Cards / Wallets' },
+    { id: 'phonepe', name: 'PhonePe', desc: 'Pay instantly via PhonePe UPI', badge: 'UPI' },
   ], []);
 
   const enabledMethods = useMemo(() => ALL_PAYMENTS.filter((p) => {
@@ -59,7 +91,7 @@ export default function Checkout() {
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
   const [city, setCity] = useState('');
-  const [state, setState] = useState('Maharashtra');
+  const [state, setState] = useState('Gujarat');
   const [postalCode, setPostalCode] = useState('');
   const [country] = useState('India');
   const [notes, setNotes] = useState('');
@@ -153,6 +185,13 @@ export default function Checkout() {
     : 0;
   const codRemainingAmount = Math.max(0, grandTotal - codAdvancePayable);
 
+  const stateOptions = useMemo(() => {
+    if (state && !INDIAN_STATES.includes(state)) {
+      return [state, ...INDIAN_STATES];
+    }
+    return INDIAN_STATES;
+  }, [state]);
+
   const handleApplyCoupon = async (e, overrideCode) => {
     if (e) e.preventDefault();
     const codeToApply = (overrideCode || couponCode).trim();
@@ -238,7 +277,7 @@ export default function Checkout() {
         }).catch(() => {});
       }
 
-      const formattedItems = items.map((item, idx) => ({
+      const formattedItems = items.map((item) => ({
         productId: item.productId || item.id,
         variantId: item.variantId || null,
         title: item.title,
@@ -463,433 +502,616 @@ export default function Checkout() {
 
   const timerMinutes = String(Math.floor(paymentSecondsLeft / 60)).padStart(2, '0');
   const timerSeconds = String(paymentSecondsLeft % 60).padStart(2, '0');
+  const totalItemCount = items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
 
   return (
-    <div className="checkout-page container">
-      <div className="checkout-header">
-        <div className="checkout-header__title-wrap">
-          <h1 className="checkout-page-title">Checkout</h1>
-          <Link to="/shop" className="checkout-back-link">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
+    <div className="checkout-wrapper">
+      <div className="checkout-page">
+        {/* Breadcrumb & Security Header */}
+        <div className="checkout-header">
+          <div className="checkout-header__title-wrap">
+            <h1 className="checkout-page-title">Checkout</h1>
+            <span className="checkout-header__divider" aria-hidden="true" />
+            <Link to="/shop" className="checkout-back-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m12 19-7-7 7-7" />
+                <path d="M19 12H5" />
+              </svg>
+              <span>Continue Shopping</span>
+            </Link>
+          </div>
+          <div className="checkout-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+              <path d="m9 12 2 2 4-4" />
             </svg>
-            <span>Continue Shopping</span>
-          </Link>
-        </div>
-        <div className="checkout-badge">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
-          <span>Secure 256-bit Encrypted Checkout</span>
-        </div>
-      </div>
-
-      {error && <div className="auth-error animate-fade-down">{error}</div>}
-
-      <form onSubmit={handleSubmitOrder} className="checkout-layout">
-        <div className="checkout-form-column">
-          {/* Section 1 */}
-          <section className="checkout-section">
-            <h2 className="checkout-section__title">1. Account &amp; Customer Details</h2>
-            {user ? (
-              <div className="checkout-account-banner checkout-account-banner--verified">
-                <span className="checkout-banner-icon">✓</span>
-                <div className="checkout-banner-text">
-                  <strong>Logged in as {user.email}</strong>
-                  <span>Your order confirmation &amp; live tracking will be linked to your account.</span>
-                </div>
-              </div>
-            ) : (
-              <div className="checkout-account-banner">
-                <span className="checkout-banner-icon">👤</span>
-                <div className="checkout-banner-text">
-                  <strong>Guest Checkout</strong>
-                  <span>
-                    Provide your details below to place order, or{' '}
-                    <Link to="/login?redirect=/checkout" className="checkout-signin-link">
-                      Sign in with Gmail
-                    </Link>{' '}
-                    for 1-click checkout.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="checkout-form-grid">
-              <div className="input-group">
-                <label className="input-label" htmlFor="checkout-email">Email Address *</label>
-                <input
-                  id="checkout-email"
-                  type="email"
-                  className="input"
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="checkout-name">Full Name *</label>
-                <input
-                  id="checkout-name"
-                  type="text"
-                  className="input"
-                  placeholder="Rahul Sharma"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="checkout-phone">Phone Number *</label>
-                <input
-                  id="checkout-phone"
-                  type="tel"
-                  className="input"
-                  placeholder="+91 98765 43210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                />
-              </div>
-
-              {!user && (
-                <div className="input-group">
-                  <label className="input-label" htmlFor="checkout-password">Account Password (Optional)</label>
-                  <input
-                    id="checkout-password"
-                    type="password"
-                    className="input"
-                    placeholder="Min. 6 chars to save account"
-                    value={guestPassword}
-                    onChange={(e) => setGuestPassword(e.target.value)}
-                  />
-                  <span className="input-hint">Set a password to track all future orders with your email.</span>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Section 2: Saved Addresses + Shipping */}
-          <section className="checkout-section">
-            <h2 className="checkout-section__title">2. Shipping Address</h2>
-
-            {user && savedAddresses.length > 0 && (
-              <div style={{ marginBottom: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {savedAddresses.map((addr) => (
-                  <button
-                    key={addr.id}
-                    type="button"
-                    onClick={() => applySavedAddress(addr)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: selectedAddressId === String(addr.id) ? '2px solid #000' : '1px solid var(--color-border, #E5DEC9)',
-                      background: selectedAddressId === String(addr.id) ? 'var(--color-surface, #F3ECE0)' : '#FDFBF6',
-                      fontSize: '12.5px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <strong>{addr.first_name} {addr.last_name}</strong>
-                    <div style={{ color: '#475569' }}>{addr.address_line1}, {addr.city} - {addr.postal_code}</div>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedAddressId('');
-                    setAddressLine1('');
-                    setAddressLine2('');
-                    setCity('');
-                    setPostalCode('');
-                  }}
-                  style={{ padding: '10px 12px', borderRadius: '8px', border: '1px dashed #94a3b8', fontSize: '12.5px', cursor: 'pointer' }}
-                >
-                  + Use New Address
-                </button>
-              </div>
-            )}
-
-            <div className="checkout-form-grid">
-              <div className="input-group full-width">
-                <label className="input-label" htmlFor="chk-addr1">Address Line 1 *</label>
-                <input
-                  id="chk-addr1"
-                  type="text"
-                  className="input"
-                  placeholder="House/Flat No., Building Name, Street"
-                  value={addressLine1}
-                  onChange={(e) => { setAddressLine1(e.target.value); setSelectedAddressId(''); }}
-                  required
-                />
-              </div>
-
-              <div className="input-group full-width">
-                <label className="input-label" htmlFor="chk-addr2">Address Line 2 (Optional)</label>
-                <input
-                  id="chk-addr2"
-                  type="text"
-                  className="input"
-                  placeholder="Landmark, Area"
-                  value={addressLine2}
-                  onChange={(e) => setAddressLine2(e.target.value)}
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="chk-city">City *</label>
-                <input
-                  id="chk-city"
-                  type="text"
-                  className="input"
-                  placeholder="Surat"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="chk-state">State *</label>
-                <input
-                  id="chk-state"
-                  type="text"
-                  className="input"
-                  placeholder="Gujarat"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="chk-pincode">PIN Code *</label>
-                <input
-                  id="chk-pincode"
-                  type="text"
-                  maxLength={6}
-                  className="input"
-                  placeholder="395006"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label" htmlFor="chk-country">Country</label>
-                <input id="chk-country" type="text" className="input" value={country} disabled />
-              </div>
-
-              <div className="input-group full-width">
-                <label className="input-label" htmlFor="chk-notes">Delivery Instructions / Order Notes (Optional)</label>
-                <input
-                  id="chk-notes"
-                  type="text"
-                  className="input"
-                  placeholder="e.g. Call before delivery, leave with security..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {user && !selectedAddressId && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px', fontSize: '13px', cursor: 'pointer' }}>
-                <input type="checkbox" checked={saveThisAddress} onChange={(e) => setSaveThisAddress(e.target.checked)} />
-                <span>Save this address to my account for faster checkout next time</span>
-              </label>
-            )}
-          </section>
-
-          {/* Section 3: Payment Method */}
-          <section className="checkout-section">
-            <h2 className="checkout-section__title">3. Payment Method</h2>
-            <div className="payment-options">
-              {enabledMethods.map((p) => {
-                const isCodAdvance = p.id === 'cod' && codAdvanceEnabled;
-                return (
-                  <label key={p.id} className={`payment-option ${paymentMethod === p.id ? 'selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="payment"
-                      value={p.id}
-                      checked={paymentMethod === p.id}
-                      onChange={() => setPaymentMethod(p.id)}
-                    />
-                    <div className="payment-option__info">
-                      <span className="payment-option__name">
-                        {p.name}
-                        {isCodAdvance && (
-                          <span className="cod-advance-badge">
-                            ₹{configuredAdvanceAmount} UPI Advance
-                          </span>
-                        )}
-                      </span>
-                      <span className="payment-option__desc">
-                        {isCodAdvance
-                          ? `Pay ₹${configuredAdvanceAmount} via UPI now to confirm COD order & pay remaining amount in cash on delivery.`
-                          : p.desc}
-                      </span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-
-            {paymentMethod === 'cod' && codAdvancePayable > 0 && (
-              <div className="cod-split-notice animate-fade-down">
-                <div className="cod-split-notice__title">
-                  Partial COD Split Payment Breakdown
-                </div>
-                <div className="cod-split-notice__rows">
-                  <div>
-                    <span>Pay Now (via UPI QR / App):</span>
-                    <strong>{formatPrice(codAdvancePayable)}</strong>
-                  </div>
-                  <div>
-                    <span>Pay on Delivery (Cash):</span>
-                    <strong>{formatPrice(codRemainingAmount)}</strong>
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {error && <div className="auth-error animate-fade-down" style={{ marginTop: '14px' }}>{error}</div>}
-
-          <button
-            type="submit"
-            className="btn btn--primary btn--lg btn--full submit-order-btn"
-            disabled={submitting}
-          >
-            {submitting
-              ? 'Processing Order...'
-              : codAdvancePayable > 0
-                ? `Pay ${formatPrice(codAdvancePayable)} via UPI & Confirm COD Order`
-                : `Complete Order — ${formatPrice(grandTotal)}`}
-          </button>
-        </div>
-
-        {/* Right Column */}
-        <div className="checkout-summary-column">
-          <div className="checkout-summary-card">
-            <h3 className="summary-title">Order Summary ({items.length} items)</h3>
-
-            <div className="summary-items">
-              {items.map((item, idx) => (
-                <div key={idx} className="summary-item">
-                  <div className="summary-item__img-wrap">
-                    <img src={getImageUrl(item.image)} alt={item.title} className="summary-item__img" />
-                    <span className="summary-item__qty">{item.quantity}</span>
-                  </div>
-                  <div className="summary-item__info">
-                    <span className="summary-item__title">{item.title}</span>
-                    {item.variantLabel && <span className="summary-item__variant">{item.variantLabel}</span>}
-                  </div>
-                  <span className="summary-item__price">{formatPrice(item.price * item.quantity)}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="divider" />
-
-            <div className="coupon-box">
-              <input
-                type="text"
-                className="input input--sm"
-                placeholder="Discount code"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn btn--outline btn--sm"
-                onClick={(e) => handleApplyCoupon(e)}
-                disabled={applyingCoupon}
-              >
-                Apply
-              </button>
-            </div>
-
-            {activeCoupons.length > 0 && !appliedCoupon && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
-                {activeCoupons.slice(0, 3).map((c) => (
-                  <button
-                    key={c.code}
-                    type="button"
-                    onClick={() => handleApplyCoupon(null, c.code)}
-                    style={{
-                      fontSize: '11.5px',
-                      padding: '4px 8px',
-                      borderRadius: '6px',
-                      border: '1px dashed #059669',
-                      background: '#ecfdf5',
-                      color: '#065f46',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Use <strong>{c.code}</strong> ({c.type === 'percentage' ? `${c.value}% OFF` : `₹${c.value} OFF`})
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {appliedCoupon && (
-              <div className="applied-coupon-tag">
-                <span>Code {appliedCoupon.code} applied (-₹{appliedCoupon.discount})</span>
-                <button type="button" onClick={() => setAppliedCoupon(null)}>✕</button>
-              </div>
-            )}
-
-            <div className="divider" />
-
-            <div className="summary-lines">
-              <div className="summary-line">
-                <span>Subtotal</span>
-                <span>{formatPrice(subtotal)}</span>
-              </div>
-              <div className="summary-line">
-                <span>Shipping</span>
-                <span>{baseShipping === 0 ? <strong className="text-success">FREE</strong> : formatPrice(baseShipping)}</span>
-              </div>
-              {codCharge > 0 && (
-                <div className="summary-line">
-                  <span>COD Handling Fee</span>
-                  <span>{formatPrice(codCharge)}</span>
-                </div>
-              )}
-              {appliedCoupon && (
-                <div className="summary-line discount">
-                  <span>Discount</span>
-                  <span>-{formatPrice(discountAmount)}</span>
-                </div>
-              )}
-              <div className="divider" />
-              <div className="summary-line total-line">
-                <span>Total (Incl. all taxes)</span>
-                <span>{formatPrice(grandTotal)}</span>
-              </div>
-              {codAdvancePayable > 0 && (
-                <div className="summary-cod-split">
-                  <div className="summary-line summary-cod-split__now">
-                    <span>Pay Now (COD Advance via UPI)</span>
-                    <strong>{formatPrice(codAdvancePayable)}</strong>
-                  </div>
-                  <div className="summary-line">
-                    <span>Balance Cash on Delivery</span>
-                    <strong>{formatPrice(codRemainingAmount)}</strong>
-                  </div>
-                </div>
-              )}
-            </div>
+            <span>Secure 256-Bit Encrypted Checkout</span>
           </div>
         </div>
-      </form>
+
+        {error && <div className="checkout-error-alert animate-fade-down">{error}</div>}
+
+        {/* Two-Column Responsive Layout */}
+        <form onSubmit={handleSubmitOrder} className="checkout-layout">
+          {/* LEFT COLUMN: Checkout Form */}
+          <div className="checkout-form-column">
+            {/* Card 1: Account & Customer Details */}
+            <section className="checkout-section">
+              <div className="checkout-section__header">
+                <span className="checkout-step-badge">1</span>
+                <h2 className="checkout-section__title">Account &amp; Customer Details</h2>
+              </div>
+
+              {user ? (
+                <div className="checkout-account-banner checkout-account-banner--verified">
+                  <div className="checkout-banner-left">
+                    <div className="checkout-banner-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </div>
+                    <div className="checkout-banner-text">
+                      <strong>Logged in as {user.email}</strong>
+                      <span>Your order confirmation &amp; live tracking will be linked to your account.</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="checkout-account-banner">
+                  <div className="checkout-banner-left">
+                    <div className="checkout-banner-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <polyline points="16 11 18 13 22 9" />
+                      </svg>
+                    </div>
+                    <div className="checkout-banner-text">
+                      <strong>Guest Checkout</strong>
+                      <span>Provide details below or sign in for 1-click checkout.</span>
+                    </div>
+                  </div>
+                  <Link to="/login?redirect=/checkout" className="checkout-google-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                    <span>Sign in with Google</span>
+                  </Link>
+                </div>
+              )}
+
+              <div className="checkout-form-grid">
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="checkout-email">
+                    Email Address <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="checkout-email"
+                    type="email"
+                    className="input-modern"
+                    placeholder="name@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="checkout-name">
+                    Full Name <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="checkout-name"
+                    type="text"
+                    className="input-modern"
+                    placeholder="Rahul Sharma"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="checkout-phone">
+                    Phone Number <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    className="input-modern"
+                    placeholder="+91 98765 43210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
+                </div>
+
+                {!user && (
+                  <div className="checkout-field">
+                    <label className="checkout-label" htmlFor="checkout-password">
+                      Account Password <span className="checkout-optional">(Optional)</span>
+                    </label>
+                    <input
+                      id="checkout-password"
+                      type="password"
+                      className="input-modern"
+                      placeholder="Min. 6 chars to save account"
+                      value={guestPassword}
+                      onChange={(e) => setGuestPassword(e.target.value)}
+                    />
+                    <span className="checkout-hint">Set a password to track all future orders with your email.</span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Card 2: Shipping Address */}
+            <section className="checkout-section">
+              <div className="checkout-section__header">
+                <span className="checkout-step-badge">2</span>
+                <h2 className="checkout-section__title">Shipping Address</h2>
+              </div>
+
+              {user && savedAddresses.length > 0 && (
+                <div className="checkout-saved-addresses">
+                  {savedAddresses.map((addr) => (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className={`checkout-saved-addr-btn ${selectedAddressId === String(addr.id) ? 'active' : ''}`}
+                    >
+                      <strong>{addr.first_name} {addr.last_name}</strong>
+                      <span>{addr.address_line1}, {addr.city} - {addr.postal_code}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAddressId('');
+                      setAddressLine1('');
+                      setAddressLine2('');
+                      setCity('');
+                      setPostalCode('');
+                    }}
+                    className="checkout-saved-addr-btn checkout-saved-addr-btn--new"
+                  >
+                    + Use New Address
+                  </button>
+                </div>
+              )}
+
+              <div className="checkout-form-grid">
+                <div className="checkout-field checkout-field--full">
+                  <label className="checkout-label" htmlFor="chk-addr1">
+                    Address Line 1 <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="chk-addr1"
+                    type="text"
+                    className="input-modern"
+                    placeholder="House/Flat No., Building Name, Street"
+                    value={addressLine1}
+                    onChange={(e) => { setAddressLine1(e.target.value); setSelectedAddressId(''); }}
+                    required
+                  />
+                </div>
+
+                <div className="checkout-field checkout-field--full">
+                  <label className="checkout-label" htmlFor="chk-addr2">
+                    Address Line 2 <span className="checkout-optional">(Optional)</span>
+                  </label>
+                  <input
+                    id="chk-addr2"
+                    type="text"
+                    className="input-modern"
+                    placeholder="Landmark, Area, Colony"
+                    value={addressLine2}
+                    onChange={(e) => setAddressLine2(e.target.value)}
+                  />
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="chk-city">
+                    City <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="chk-city"
+                    type="text"
+                    className="input-modern"
+                    placeholder="e.g. Surat"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="chk-state">
+                    State <span className="checkout-required">*</span>
+                  </label>
+                  <select
+                    id="chk-state"
+                    className="input-modern"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    required
+                  >
+                    {stateOptions.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="chk-pincode">
+                    PIN Code <span className="checkout-required">*</span>
+                  </label>
+                  <input
+                    id="chk-pincode"
+                    type="text"
+                    maxLength={6}
+                    className="input-modern"
+                    placeholder="e.g. 395006"
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
+                    required
+                  />
+                </div>
+
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="chk-country">Country</label>
+                  <input
+                    id="chk-country"
+                    type="text"
+                    className="input-modern"
+                    value={country}
+                    readOnly
+                  />
+                </div>
+
+                <div className="checkout-field checkout-field--full">
+                  <label className="checkout-label" htmlFor="chk-notes">
+                    Delivery Instructions / Order Notes <span className="checkout-optional">(Optional)</span>
+                  </label>
+                  <input
+                    id="chk-notes"
+                    type="text"
+                    className="input-modern"
+                    placeholder="e.g. Call before delivery, leave with security..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {user && !selectedAddressId && (
+                <label className="checkout-save-addr-check">
+                  <input
+                    type="checkbox"
+                    checked={saveThisAddress}
+                    onChange={(e) => setSaveThisAddress(e.target.checked)}
+                  />
+                  <span>Save this address to my account for faster checkout next time</span>
+                </label>
+              )}
+            </section>
+
+            {/* Card 3: Payment Method */}
+            <section className="checkout-section">
+              <div className="checkout-section__header">
+                <span className="checkout-step-badge">3</span>
+                <h2 className="checkout-section__title">Payment Method</h2>
+              </div>
+
+              <div className="payment-options">
+                {enabledMethods.map((p) => {
+                  const isSelected = paymentMethod === p.id;
+                  const isCodAdvance = p.id === 'cod' && codAdvanceEnabled;
+                  const showSplitBox = isSelected && p.id === 'cod' && codAdvancePayable > 0;
+                  return (
+                    <label key={p.id} className={`payment-card ${isSelected ? 'active' : ''}`}>
+                      <div className="payment-card__row">
+                        <input
+                          type="radio"
+                          name="payment"
+                          value={p.id}
+                          checked={isSelected}
+                          onChange={() => setPaymentMethod(p.id)}
+                          className="payment-card__radio"
+                        />
+                        <div className="payment-card__body">
+                          <div className={`payment-card__head ${p.id !== 'cod' ? 'payment-card__head--split' : ''}`}>
+                            <div>
+                              <div className="payment-card__title-wrap">
+                                <span className="payment-card__name">{p.name}</span>
+                                {isCodAdvance && (
+                                  <span className="cod-advance-badge">
+                                    ₹{configuredAdvanceAmount} UPI Advance
+                                  </span>
+                                )}
+                                {p.badge && (
+                                  <span className="payment-method-pill">{p.badge}</span>
+                                )}
+                              </div>
+                              <p className="payment-card__desc">
+                                {isCodAdvance
+                                  ? `Pay ₹${configuredAdvanceAmount} via UPI now to confirm your COD order & pay the remaining amount in cash on delivery.`
+                                  : p.desc}
+                              </p>
+                            </div>
+                            {p.id !== 'cod' && (
+                              <div className="payment-card__icons" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                                  <path d="M12 18h.01" />
+                                </svg>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <rect width="20" height="14" x="2" y="5" rx="2" />
+                                  <line x1="2" x2="22" y1="10" y2="10" />
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+
+                          {showSplitBox && (
+                            <div className="cod-split-notice animate-fade-down">
+                              <div className="cod-split-notice__title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M16 3h5v5" />
+                                  <path d="M8 3H3v5" />
+                                  <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
+                                  <path d="m15 9 6-6" />
+                                </svg>
+                                <span>Partial COD Split Payment Breakdown</span>
+                              </div>
+                              <div className="cod-split-notice__rows">
+                                <div className="cod-split-notice__row">
+                                  <span>Pay Now (via UPI QR / App):</span>
+                                  <strong>{formatPrice(codAdvancePayable)}</strong>
+                                </div>
+                                <div className="cod-split-notice__row cod-split-notice__row--border">
+                                  <span>Pay on Delivery (Cash):</span>
+                                  <strong>{formatPrice(codRemainingAmount)}</strong>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+
+            {error && <div className="checkout-error-alert checkout-error-alert--inline animate-fade-down">{error}</div>}
+
+            {/* Primary CTA Button */}
+            <div className="checkout-cta-wrap">
+              <button
+                type="submit"
+                className="submit-order-btn"
+                disabled={submitting}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span className="submit-order-btn__label">
+                  {submitting ? (
+                    'Processing Order...'
+                  ) : codAdvancePayable > 0 ? (
+                    <>
+                      <span className="submit-order-btn__text-desktop">
+                        PAY {formatPrice(codAdvancePayable)} VIA UPI &amp; CONFIRM COD ORDER
+                      </span>
+                      <span className="submit-order-btn__text-mobile">
+                        <span>Pay {formatPrice(codAdvancePayable)} via UPI</span>
+                        <span className="submit-order-btn__sub">Confirm COD Order</span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="submit-order-btn__text-desktop">
+                        PAY {formatPrice(grandTotal)} ONLINE &amp; PLACE ORDER
+                      </span>
+                      <span className="submit-order-btn__text-mobile">
+                        <span>Pay {formatPrice(grandTotal)} Online</span>
+                        <span className="submit-order-btn__sub">Place Order Securely</span>
+                      </span>
+                    </>
+                  )}
+                </span>
+              </button>
+              <p className="checkout-cta-note">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                </svg>
+                <span>Safe &amp; encrypted payments powered by Razorpay / UPI</span>
+              </p>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: Sticky Order Summary Card */}
+          <aside className="checkout-summary-column">
+            <div className="checkout-summary-card">
+              <div className="summary-header">
+                <h2 className="summary-title">
+                  Order Summary <span>({totalItemCount} {totalItemCount === 1 ? 'Item' : 'Items'})</span>
+                </h2>
+                <span className="summary-ready-pill">Ready to Ship</span>
+              </div>
+
+              {/* Product Rows */}
+              <div className="summary-items">
+                {items.map((item, idx) => (
+                  <div key={idx} className="summary-item">
+                    <div className="summary-item__img-wrap">
+                      <img src={getImageUrl(item.image)} alt={item.title} className="summary-item__img" />
+                      <span className="summary-item__qty">{item.quantity}</span>
+                    </div>
+                    <div className="summary-item__info">
+                      <span className="summary-item__title">{item.title}</span>
+                      {item.variantLabel && <span className="summary-item__variant">{item.variantLabel}</span>}
+                      <div className="summary-item__meta">
+                        <span className="summary-item__price">{formatPrice(item.price * item.quantity)}</span>
+                        <span className="summary-item__stock">In Stock</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Discount Code Input */}
+              <div className="summary-coupon-section">
+                <div className="coupon-box">
+                  <input
+                    type="text"
+                    className="coupon-input"
+                    placeholder="Discount code"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="coupon-apply-btn"
+                    onClick={(e) => handleApplyCoupon(e)}
+                    disabled={applyingCoupon}
+                  >
+                    {applyingCoupon ? '...' : 'APPLY'}
+                  </button>
+                </div>
+
+                {activeCoupons.length > 0 && !appliedCoupon && (
+                  <div className="coupon-hints">
+                    {activeCoupons.slice(0, 3).map((c) => (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => handleApplyCoupon(null, c.code)}
+                        className="coupon-chip"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                          <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+                        </svg>
+                        <span>
+                          Use <strong>{c.code}</strong> ({c.type === 'percentage' ? `${c.value}% OFF` : `₹${c.value} OFF`})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {appliedCoupon && (
+                  <div className="applied-coupon-tag">
+                    <span className="applied-coupon-tag__info">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                      <span>
+                        <strong>{appliedCoupon.code}</strong> applied (-₹{appliedCoupon.discount})
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="applied-coupon-remove"
+                      onClick={() => setAppliedCoupon(null)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Price Breakdown */}
+              <div className="summary-lines">
+                <div className="summary-line">
+                  <span>Subtotal</span>
+                  <span className="summary-line__value">{formatPrice(subtotal)}</span>
+                </div>
+                {appliedCoupon && (
+                  <div className="summary-line discount">
+                    <span>Discount ({appliedCoupon.code})</span>
+                    <span>-{formatPrice(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="summary-line">
+                  <span>Shipping</span>
+                  {baseShipping === 0
+                    ? <span className="summary-line__free">FREE</span>
+                    : <span className="summary-line__value">{formatPrice(baseShipping)}</span>}
+                </div>
+                {codCharge > 0 && (
+                  <div className="summary-line">
+                    <span>COD Handling Fee</span>
+                    <span className="summary-line__value">{formatPrice(codCharge)}</span>
+                  </div>
+                )}
+                <div className="summary-line total-line">
+                  <div className="summary-total-label">
+                    <strong>Total</strong>
+                    <span>(Incl. all taxes)</span>
+                  </div>
+                  <span className="summary-total-amount">{formatPrice(grandTotal)}</span>
+                </div>
+              </div>
+
+              {/* Highlighted Partial COD Split Box */}
+              {codAdvancePayable > 0 && (
+                <div className="summary-cod-split">
+                  <div className="summary-cod-split__row">
+                    <span className="summary-cod-split__now">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+                      </svg>
+                      Pay Now (COD Advance via UPI)
+                    </span>
+                    <strong className="summary-cod-split__now">{formatPrice(codAdvancePayable)}</strong>
+                  </div>
+                  <div className="summary-cod-split__row">
+                    <span className="summary-cod-split__balance-label">Balance Cash on Delivery</span>
+                    <strong className="summary-cod-split__balance-val">{formatPrice(codRemainingAmount)}</strong>
+                  </div>
+                </div>
+              )}
+
+              {/* Trust Badges Row */}
+              <div className="summary-trust-grid">
+                <div className="summary-trust-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  <span>Easy 7-Day Returns</span>
+                </div>
+                <div className="summary-trust-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                    <path d="M15 18H9" />
+                    <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                    <circle cx="17" cy="18" r="2" />
+                    <circle cx="7" cy="18" r="2" />
+                  </svg>
+                  <span>Fast Delivery India</span>
+                </div>
+                <div className="summary-trust-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" />
+                    <circle cx="12" cy="8" r="6" />
+                  </svg>
+                  <span>Authentic Quality</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </form>
+      </div>
 
       {codUpiModal && (
         <div className="upi-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
@@ -952,52 +1174,52 @@ export default function Checkout() {
               {codUpiModal.upiId && (
                 <div className="upi-id-copy-box">
                   <span>UPI ID: <strong>{codUpiModal.upiId}</strong></span>
-                  <button type="button" className="btn btn--outline btn--sm" onClick={handleCopyUpi}>
+                  <button type="button" className="upi-copy-btn" onClick={handleCopyUpi}>
                     {copiedUpi ? 'Copied ✓' : 'Copy'}
                   </button>
                 </div>
               )}
 
               {codUpiModal.upiUri && (
-                <a href={codUpiModal.upiUri} className="btn btn--outline btn--full upi-app-btn">
+                <a href={codUpiModal.upiUri} className="upi-app-btn">
                   Open UPI App to Pay {formatPrice(codUpiModal.advanceAmount)}
                 </a>
               )}
             </div>
 
             <form onSubmit={handleVerifyCodAdvance} className="upi-utr-form">
-              <label className="input-label" htmlFor="cod-utr-input">
-                Enter 12-Digit UPI Reference / UTR Number *
+              <label className="checkout-label" htmlFor="cod-utr-input">
+                Enter 12-Digit UPI Reference / UTR Number <span className="checkout-required">*</span>
               </label>
               <input
                 id="cod-utr-input"
                 type="text"
-                className="input"
+                className="input-modern"
                 placeholder="e.g. 432819283746"
                 value={utrInput}
                 onChange={(e) => setUtrInput(e.target.value)}
                 required
                 autoFocus
               />
-              <span className="input-hint">
+              <span className="checkout-hint">
                 After paying {formatPrice(codUpiModal.advanceAmount)}, copy the 12-digit UTR / UPI Transaction ID from your UPI payment screen and enter it above.
               </span>
 
-              {utrError && <div className="auth-error" style={{ marginTop: '8px' }}>{utrError}</div>}
+              {utrError && <div className="checkout-error-alert checkout-error-alert--inline">{utrError}</div>}
 
               <div className="upi-modal__actions">
                 <button
                   type="submit"
-                  className="btn btn--primary btn--lg btn--full"
+                  className="submit-order-btn"
                   disabled={verifyingUtr}
                 >
                   {verifyingUtr
                     ? 'Verifying & Confirming...'
-                    : `Verify ${formatPrice(codUpiModal.advanceAmount)} Payment & Confirm Order`}
+                    : `VERIFY ${formatPrice(codUpiModal.advanceAmount)} PAYMENT & CONFIRM ORDER`}
                 </button>
                 <button
                   type="button"
-                  className="btn btn--ghost btn--full"
+                  className="upi-modal-cancel-btn"
                   onClick={handleCancelCodModal}
                   disabled={verifyingUtr}
                 >

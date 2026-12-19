@@ -31,6 +31,9 @@ function cartReducer(state, action) {
           idx === existing
             ? {
               ...item,
+              price: action.payload.price ?? item.price,
+              compareAtPrice: action.payload.compareAtPrice ?? item.compareAtPrice,
+              variantLabel: action.payload.variantLabel ?? item.variantLabel,
               stock: item.stock || maxStock,
               quantity: Math.min(item.stock || maxStock, item.quantity + (action.payload.quantity || 1)),
             }

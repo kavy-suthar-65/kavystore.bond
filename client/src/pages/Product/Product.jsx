@@ -600,21 +600,43 @@ export default function Product() {
                   <span className="sp-pill sp-pill--dark">Bestseller</span>
                 )}
               </div>
-              <button
-                type="button"
-                className="sp-share-btn"
-                onClick={handleShare}
-                aria-label="Share product"
-                title="Share Product"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="18" cy="5" r="3" />
-                  <circle cx="6" cy="12" r="3" />
-                  <circle cx="18" cy="19" r="3" />
-                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                </svg>
-              </button>
+              <div className="sp-badge-actions">
+                <button
+                  type="button"
+                  className={`sp-share-btn sp-wish-icon-btn ${isWishlisted ? 'is-active' : ''}`}
+                  onClick={handleToggleWishlist}
+                  title={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                  aria-label="Wishlist"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill={isWishlisted ? '#111111' : 'none'}
+                    stroke="#111111"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="sp-share-btn"
+                  onClick={handleShare}
+                  aria-label="Share product"
+                  title="Share Product"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <h1 className="sp-info__title">{product.title}</h1>
@@ -647,7 +669,7 @@ export default function Product() {
             </a>
 
             {/* Price */}
-            <div className="sp-info__price-row">
+            <div className="sp-info__price-row" key={`${selectedSize}-${currentPrice}`}>
               <span className="sp-price-current">{formatPrice(currentPrice)}</span>
               {currentComparePrice > currentPrice && (
                 <span className="sp-price-compare">{formatPrice(currentComparePrice)}</span>
@@ -708,6 +730,12 @@ export default function Product() {
                 <div className="sp-option__header">
                   <span className="sp-option__label">
                     Size: <strong>{selectedSize}</strong>
+                    {selectedVariant && Number(selectedVariant.price_modifier) !== 0 && (
+                      <span className="sp-option__price-delta">
+                        ({Number(selectedVariant.price_modifier) > 0 ? '+' : ''}
+                        {formatPrice(selectedVariant.price_modifier)})
+                      </span>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -728,6 +756,7 @@ export default function Product() {
                   {sizeVariants.map((v) => {
                     const isSelected = selectedSize === v.value;
                     const sizeOut = v.stock !== undefined && v.stock !== null && Number(v.stock) <= 0;
+                    const sizePrice = getSizePrice(product.price, v.value, v);
                     return (
                       <button
                         key={v.id}
@@ -738,7 +767,7 @@ export default function Product() {
                           setSelectedSize(v.value);
                           setSelectedVariant(v);
                         }}
-                        title={sizeOut ? `Size ${v.value} — Out of Stock` : `Size ${v.value}`}
+                        title={sizeOut ? `Size ${v.value} — Out of Stock` : `Size ${v.value} — ${formatPrice(sizePrice)}`}
                       >
                         {v.value}
                       </button>
@@ -748,48 +777,10 @@ export default function Product() {
               </div>
             )}
 
-            {/* Main CTA Row: Full-width Black Add to Cart + Square Wishlist Button */}
-            <div className="sp-cta-row">
-              <button
-                type="button"
-                className="sp-btn-add-cart"
-                onClick={() => handleAddToCart(true)}
-                disabled={isOutOfStock}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                  <path d="M3 6h18" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
-                <span>{isOutOfStock ? 'Sold Out' : 'Add to Cart'}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`sp-btn-wishlist ${isWishlisted ? 'is-active' : ''}`}
-                onClick={handleToggleWishlist}
-                title={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                aria-label="Wishlist"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill={isWishlisted ? '#ef4444' : 'none'}
-                  stroke={isWishlisted ? '#ef4444' : '#111111'}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Subtle Quantity & Buy Now Bar */}
-            <div className="sp-sub-actions">
+            {/* Quantity Row */}
+            <div className="sp-qty-row">
               <div className="sp-qty-wrap">
-                <span className="sp-qty-label">Qty</span>
+                <span className="sp-qty-label">Quantity</span>
                 <div className="sp-qty-stepper">
                   <button
                     type="button"
@@ -808,6 +799,28 @@ export default function Product() {
                   </button>
                 </div>
               </div>
+              {quantity > 1 && (
+                <span className="sp-qty-subtotal">
+                  Total: <strong>{formatPrice(currentPrice * quantity)}</strong>
+                </span>
+              )}
+            </div>
+
+            {/* Side-by-Side Dual CTA Row (White & Black Theme) */}
+            <div className={`sp-cta-dual ${isOutOfStock ? 'is-single' : ''}`}>
+              <button
+                type="button"
+                className="sp-btn-add-cart"
+                onClick={() => handleAddToCart(true)}
+                disabled={isOutOfStock}
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 7h14l-1.2 12.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" />
+                  <path d="M9 10a3 3 0 0 0 6 0" />
+                  <path d="M8.5 7 10 4h4l1.5 3" />
+                </svg>
+                <span>{isOutOfStock ? 'SOLD OUT' : 'ADD TO CART'}</span>
+              </button>
 
               {!isOutOfStock && (
                 <button
@@ -815,20 +828,25 @@ export default function Product() {
                   className="sp-btn-buy-now"
                   onClick={handleBuyNow}
                 >
-                  Buy Now →
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                  <span>BUY IT NOW</span>
                 </button>
               )}
             </div>
 
-            {/* 3-Column Trust Badges (Exact match to screenshot) */}
+            {/* 3-Column Trust Badges */}
             <div className="sp-trust-strip">
               <div className="sp-trust-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="1" y="3" width="15" height="13" />
-                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                  <circle cx="5.5" cy="18.5" r="2.5" />
-                  <circle cx="18.5" cy="18.5" r="2.5" />
-                </svg>
+                <div className="sp-trust-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
+                </div>
                 <div className="sp-trust-text">
                   <strong>Free Shipping</strong>
                   <span>On orders over ₹999</span>
@@ -836,10 +854,12 @@ export default function Product() {
               </div>
 
               <div className="sp-trust-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
+                <div className="sp-trust-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </div>
                 <div className="sp-trust-text">
                   <strong>Easy Returns</strong>
                   <span>7-day return policy</span>
@@ -847,10 +867,12 @@ export default function Product() {
               </div>
 
               <div className="sp-trust-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
+                <div className="sp-trust-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
                 <div className="sp-trust-text">
                   <strong>Secure Payment</strong>
                   <span>100% secure checkout</span>
